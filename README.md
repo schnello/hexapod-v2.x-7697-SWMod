@@ -1,50 +1,72 @@
-![banner](files/hexapod_og.jpg)
+# Hexapod 7697 – SWMod
 
-# hexapod-v2-7697
+A six-legged walking robot with 18 servos, controlled from the phone's browser. It runs on a
+LinkIt 7697 with a firmware that computes an insect-like gait in real time, and has a reinforced,
+3D-printed frame.
 
-> 中文版本請看 [這裡](README_tw.md)
+Based on [hexapod-v2-7697 by SmallpTsai](https://github.com/SmallpTsai/hexapod-v2-7697).
 
-Hexapod v2 using Linkit 7697
+> [!WARNING]
+> **Work in progress.** The robot is being rebuilt with the new frame parts and new servos.
+> The latest firmware changes compile but have not been tested on the robot yet.
 
-This is a Hexapod project.
+## Frame v2
 
-You can use any mobile phone (iOS or Android) to control the movement of hexapod (move foreward, backward, etc...).
+Two printed parts have been redesigned. They replace the old versions; all other parts stay the same.
 
-See demo video: https://youtu.be/NJ7DdDEcq3U & https://youtu.be/To2Y6Mhu-CE to get the idea.
+| | Part | Print | Replaces | Changes |
+|---|---|---|---|---|
+| <img src="mechanism/files/body_bottom_v2.png" width="300" alt="Body bottom v2"> | [`body_bottom_v2.stl`](mechanism/body_bottom_v2.stl) | 1x | `body_bottom.stl` | Sloped ribs support the posts of all six leg mounts, the four corners are filled in, every leg mount has a through-hole, and one end has two loops instead of one |
+| <img src="mechanism/files/thigh_bottom_v2.png" width="220" alt="Thigh bottom v2"> | [`thight_bottom_v2.stl`](mechanism/thight_bottom_v2.stl) | 6x | `thigh_bottom.stl` | Full-height end block instead of a wedge, with a vertical through-hole |
 
-<a href='https://youtu.be/NJ7DdDEcq3U'><img src='http://img.youtube.com/vi/NJ7DdDEcq3U/mqdefault.jpg'/></a>
-<a href='https://youtu.be/To2Y6Mhu-CE'><img src='http://img.youtube.com/vi/To2Y6Mhu-CE/mqdefault.jpg'/></a>
+The outer dimensions are unchanged: 75.7 x 127.0 x 9.0 mm (body) and 33.8 x 20.0 x 16.0 mm (thigh).
 
-> More videos can be found at https://smallptsai.github.io/hexapod-web/
+The [parts list](mechanism/BOM.md) and the [leg assembly guide](mechanism/LEG.md) still show the old
+versions of these two parts.
 
-## Brief introduction
+## Firmware
 
-* **Remote control** is done via `BLE` of `Linkit 7697`
-* It has 6 legs, each leg has 3 joint. So there are total `18` **Servo motors** (TowerPro `MG92B`)
-* Linkt 7697 dont have so many **PWM control**, so NXP `PCA9685` x 2 are used to control these servo motors
-* **Power** comes from a `2S Lipo battery (7.4v)`. Also 7 x `mini360 DC-DC` step down voltage regulator are used. One to provide `5V` to Linkit 7697, The other six to provide `6V` to each legs (1 mini360 serve 3 servo)
-* The **body** is 3D printed PLA. I use `Prusa i3 MK2S`, a really good 3D printer.
-* Everything (3D STL, PCB schematic, 7697 source code) are included in the project under **GPL license**, Happy making!
+* **Joystick control**: forward and backward, curves like a car, turning on the spot, walking sideways.
+  More stick means faster.
+* **Real-time gait**: wave gait when slow (5 legs on the ground), tetrapod gait when faster (4 legs).
+  A tripod gait (3 legs) is available but switched off to protect the servos.
+* **Slow stand-up** after power on.
+* **Stops on connection loss** and does not walk on after reconnecting.
+* **Calibration mode** for offset and scale of each servo.
+* **No external libraries**: the PCA9685 servo driver is built in.
 
-## Skill requirement
+Dimensions, speeds and gait limits are set in
+[`config.h`](software/hexapod7697/src/hexapod/config.h).
 
-If you want to make one hexapod by yourself. You should at least knows how to:
+## Hardware
 
-* Mechanism part
-    * Use `3D printer` to print a model.
-    * Able to adjust 3D model to fit your custom need.
-* Electronics
-    * Make a `PCB` (suggest to use professional PCB services)
-    * Soldering `SMD` component (0805 and TSSOP28)
-    * How to use/charge/store `LIPO batteries`
-* Software
-    * Use `Linkit 7697` (ie. upload and run any program)
-    * Use `LRemote` to communicate 7697 and your mobile phone
-      (the LRemote app is no longer available – use the [Web Bluetooth remote](docs/remote/) instead)
+| Part | Quantity | Purpose |
+|---|---|---|
+| LinkIt 7697 | 1 | Controller with Bluetooth LE |
+| PCA9685 | 2 | PWM for the servos |
+| Servo, MG92B size | 18 | 3 per leg: body, thigh, foot |
+| mini360 DC-DC converter | 7 | 1 for the controller, 1 per leg |
+| 2S LiPo battery (7.4 V) | 1 | Power supply |
 
-## Table of Content
+## Getting started
 
-1. [Mechanism](mechanism/) - How to build the body
-1. [Electronics](electronics/) - Circuit explanition
-1. [Software](software/) - The software running on Linkit 7697
+1. **Print** the parts from [`mechanism/`](mechanism/), using the two v2 files above.
+2. **Build the electronics** as described in [`electronics/`](electronics/).
+3. **Flash the firmware**: see [Build and upload](software/README.md#build-and-upload).
+4. **Calibrate the servos**: press the USR button while the LED is lit after power on (2 s), not
+   before. See [Calibration](software/README.md#setting-calibration-mode-ui).
+5. **Connect**: open the [web remote](https://schnello.github.io/hexapod-v2.x-7697-SWMod/remote/), tap
+   "Verbinden" and select "Hexapod". Use Chrome or Edge, or the Bluefy app on iPhone and iPad.
 
+After replacing a servo, reset its calibration first: the stored values belong to the old servo.
+
+## Documentation
+
+* [Mechanism](mechanism/): printed parts, screws, assembly
+* [Electronics](electronics/): schematics, boards, servo connections
+* [Software](software/): firmware, controls, gait, calibration, path tool
+* [Web remote](docs/remote/): supported browsers, safety functions
+
+## License
+
+[GPL v3](LICENSE)
