@@ -65,12 +65,26 @@ void ButtonGroup::process() {
   }
 }
 
+void ButtonGroup::update() {
+  for (auto control : controls_) {
+    if (control->isValueChanged()) {
+      control->_pressed = (control->getValue() == 1);
+    }
+  }
+}
+
+void ButtonGroup::reset() {
+  for (auto control : controls_) {
+    control->_pressed = false;
+  }
+  pressed_ = nullptr;
+}
+
 int ButtonGroup::getPressFlag() {
   int flag = 0;
   for (auto control : controls_) {
-    if (control->getValue() == 1) {
-      if (control->_id < 32)
-        flag |= (1<<control->_id);
+    if (control->_pressed && control->_id >= 0 && control->_id < 32) {
+      flag |= (1<<control->_id);
     }
   }
   return flag;

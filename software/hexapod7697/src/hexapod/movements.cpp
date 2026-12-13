@@ -55,5 +55,9 @@ namespace hexapod {
         return standay_table;
     }
 
+    const Locations& standbyLocations() {
+        return kStandby;
+    }
+
     #include "movement_table.h"
 }

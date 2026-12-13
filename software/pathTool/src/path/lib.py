@@ -61,6 +61,41 @@ def semicircle2_generator(steps, y_radius, z_radius, x_radius, reverse=False):
 
     return result
 
+def step_generator(steps, swing_steps, y_radius, z_radius, x_radius):
+    """One step cycle of a leg with any swing/stance ratio.
+
+    Starts with the swing (index 0: foot still on the ground at the rear),
+    then the foot moves backward on the ground for the rest of the cycle.
+    """
+    assert 0 < swing_steps < steps
+    stance_steps = steps - swing_steps
+
+    result = []
+
+    # swing, move forward in semicircle shape
+    for i in range(swing_steps):
+        angle = pi - pi * i / swing_steps
+        result.append((x_radius * math.sin(angle), y_radius * math.cos(angle), z_radius * math.sin(angle)))
+
+    # stance, move backward (only y change)
+    for i in range(stance_steps):
+        result.append((0, y_radius - i*y_radius*2/stance_steps, 0))
+
+    return result
+
+def phased_paths(steps, swing_steps, y_radius, z_radius, x_radius, swing_start):
+    """Paths of all 6 legs, swing_start[leg]: step where the swing of a leg begins.
+
+    Legs: 0 front right, 1 right, 2 rear right, 3 rear left, 4 left, 5 front left
+    """
+    paths = []
+    for leg in range(6):
+        outward = x_radius if leg < 3 else -x_radius
+        path = deque(step_generator(steps, swing_steps, y_radius, z_radius, outward))
+        path.rotate(swing_start[leg])
+        paths.append(path)
+    return paths
+
 def get_rotate_x_matrix(angle):
     angle = angle * pi / 180
     return np.matrix([

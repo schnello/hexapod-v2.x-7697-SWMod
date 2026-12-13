@@ -46,6 +46,10 @@ namespace hexapod {
             return points_[index];
         }
 
+        Point3D& at(int index) {
+            return points_[index];
+        }
+
         Locations operator-(const Locations &b) const {
             return Locations{
                 points_[0] - b.points_[0], points_[1] - b.points_[1], points_[2] - b.points_[2],

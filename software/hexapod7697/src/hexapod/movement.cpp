@@ -25,7 +25,6 @@ namespace hexapod {
     extern const MovementTable& shiftrightslowTable();
     extern const MovementTable& shiftrightTable();
     extern const MovementTable& shiftrightfastTable();
-    extern const MovementTable& climbTable();
     extern const MovementTable& rotatexTable();
     extern const MovementTable& rotateyTable();
     extern const MovementTable& rotatezTable();
@@ -51,7 +50,6 @@ namespace hexapod {
         shiftrightslowTable(),
         shiftrightTable(),
         shiftrightfastTable(),
-        climbTable(),
         rotatexTable(),
         rotateyTable(),
         rotatezTable(),
@@ -59,8 +57,12 @@ namespace hexapod {
     };
 
     Movement::Movement(MovementMode mode):
-        mode_{mode}, transiting_{false}
+        mode_{mode}, position_{}, index_{0}, transiting_{false}, remainTime_{0}, reached_{false}
     {
+    }
+
+    bool Movement::settledInStandby() const {
+        return mode_ == MOVEMENT_STANDBY && reached_;
     }
 
     void Movement::setMode(MovementMode newMode) {
@@ -75,6 +77,7 @@ namespace hexapod {
         const MovementTable& table = kTable[mode_];
 
         index_ = table.entries[std::rand() % table.entriesCount];
+        reached_ = false;
         remainTime_ = config::movementSwitchDuration > table.stepDuration ? config::movementSwitchDuration : table.stepDuration;
     }
 
@@ -85,16 +88,29 @@ namespace hexapod {
         if (elapsed <= 0)
             elapsed = table.stepDuration;
 
-        if (remainTime_ <= 0) {
-            index_ = (index_ + 1)%table.length;
-            remainTime_ = table.stepDuration;
-        }
-        if (elapsed >= remainTime_)
-            elapsed = remainTime_;
+        // Advance by the given time. If it covers more than the rest of
+        // the current step, the remainder is carried over to the next
+        // step(s) instead of being dropped, so the gait speed does not
+        // depend on how long one loop iteration takes.
+        while (elapsed > 0) {
+            if (remainTime_ <= 0) {
+                index_ = (index_ + 1)%table.length;
+                remainTime_ = table.stepDuration;
+            }
 
-        auto ratio = (float)elapsed / remainTime_;
-        position_ += (table.table[index_] - position_)*ratio;
-        remainTime_ -= elapsed;
+            if (elapsed < remainTime_) {
+                auto ratio = (float)elapsed / remainTime_;
+                position_ += (table.table[index_] - position_)*ratio;
+                remainTime_ -= elapsed;
+                break;
+            }
+
+            // current target point reached
+            position_ = table.table[index_];
+            reached_ = true;
+            elapsed -= remainTime_;
+            remainTime_ = 0;
+        }
 
         return position_;
     }

@@ -28,6 +28,9 @@ public:
 
 public:
   int _id;
+  // pressed state tracked from received events (see ButtonGroup::update),
+  // can be cleared on disconnect unlike LRemote's own last value
+  bool _pressed = false;
 };
 
 #include <vector>
@@ -52,6 +55,11 @@ public:
   void addControls(std::vector<Button *> lists);
   void process();
 
+  // take over new button events into the tracked pressed state
+  void update();
+  // forget all pressed states, e.g. after the remote has disconnected
+  void reset();
+  // bit mask of pressed buttons (bit = button id), call update() before
   int getPressFlag();
 
 public:

@@ -25,7 +25,6 @@ namespace hexapod {
         MOVEMENT_SHIFTRIGHT,
         MOVEMENT_SHIFTRIGHTFAST,
    
-        MOVEMENT_CLIMB,
         MOVEMENT_ROTATEX,
         MOVEMENT_ROTATEY,
         MOVEMENT_ROTATEZ,
@@ -47,6 +46,9 @@ namespace hexapod {
     }
 
 
+    // neutral foot positions (standby)
+    const Locations& standbyLocations();
+
     struct MovementTable {
         const Locations* table;
         int length;
@@ -63,12 +65,16 @@ namespace hexapod {
 
         const Locations& next(int elapsed);
 
+        // true when in standby mode and the standby position is reached
+        bool settledInStandby() const;
+
     private:
         MovementMode mode_;
         Locations position_;
         int index_;             // index in mode position table
         bool transiting_;       // if still in transiting to new mode
         int remainTime_;
+        bool reached_;          // first target point of the mode reached
     };
 
 }

@@ -14,6 +14,9 @@ namespace hexapod {
         const static int kServoMax = 2000;
         const static int kServoMin = 800;
         const static int kServoRange = kServoMax-kServoMiddle;
+        // foot joint with the leg straight (only with stretch = true)
+        const static int kServoMaxStretch = 2300;
+        const static float kFootStretchAngle = 90.0;
 
         auto pwmLeft = hal::PCA9685(0x41);
         auto pwmRight = hal::PCA9685(0x40);
@@ -69,19 +72,33 @@ namespace hexapod {
         inverse_ = partIndex == 1 ? true : false;
         adjust_angle_ = partIndex == 1 ? 15.0 : 0.0;
         range_ = partIndex == 0 ? 45 : 60;
+        partIndex_ = partIndex;
         angle_ = 0;
+        stretch_ = false;
+        pulse_ = 0;
+        offset_ = 0;
+        scale_ = 0;
     }
 
-    void Servo::setAngle(float angle) {
+    void Servo::setAngle(float angle, bool stretch) {
         initPWM();
 
-        if (angle > range_ + adjust_angle_) {
-            LOG_INFO("exceed[%d][%f]", pwm2hexapod(pwmIndex_), angle);
-            angle = range_;
+        // valid range is [-range_, range_] shifted by adjust_angle_
+        // (e.g. thigh: -45..75), so clamp to exactly these limits
+        stretch_ = stretch && partIndex_ == 2;
+        const float maxAngle = stretch_ ? kFootStretchAngle : range_ + adjust_angle_;
+        const float minAngle = -range_ + adjust_angle_;
+        if (angle != angle) {   // NaN, e.g. unreachable tip position
+            LOG_INFO("invalid angle[%d]", pwm2hexapod(pwmIndex_));
+            return;
         }
-        else if(angle < -range_ + adjust_angle_) {
+        if (angle > maxAngle) {
             LOG_INFO("exceed[%d][%f]", pwm2hexapod(pwmIndex_), angle);
-            angle = -range_;
+            angle = maxAngle;
+        }
+        else if(angle < minAngle) {
+            LOG_INFO("exceed[%d][%f]", pwm2hexapod(pwmIndex_), angle);
+            angle = minAngle;
         }
 
         angle_ = angle;
@@ -101,17 +118,23 @@ namespace hexapod {
             angle = -angle;
 
         int us = kServoMiddle + offset_ + angle*(kServoRange/60)*(1+0.01*scale_);
-        if (us > kServoMax)
-            us = kServoMax;
+        const int maxUs = stretch_ ? kServoMaxStretch : kServoMax;
+        if (us > maxUs)
+            us = maxUs;
         else if(us < kServoMin)
             us = kServoMin;
 
+        pulse_ = us;
         pwm->setPWM(idx, 0, us/kTickUs);
         LOG_DEBUG("setAngle(%.2f, %d)", angle, us);
     }
 
     float Servo::getAngle(void) {
         return angle_;
+    }
+
+    int Servo::getPulse(void) {
+        return pulse_;
     }
 
 }

@@ -1,19 +1,20 @@
 
-from collections import deque
+from lib import phased_paths
 
-from lib import semicircle_generator
+# Ripple gait: on each side the legs swing one after the other from rear to
+# front, the left side is shifted by half a cycle. 4 legs on the ground,
+# 5 for a moment whenever a leg sets down.
 
-g_steps = 20
-g_radius = 25
+g_steps = 30
+swing_steps = 10
+y_radius = 25
+z_radius = 25
+x_radius = 0
+
+# FR, R, RR, RL, L, FL
+swing_start = (20, 10, 0, 15, 25, 5)
 
 def path_generator():
-    assert (g_steps % 4) == 0
-    halfsteps = int(g_steps/2)
+    paths = phased_paths(g_steps, swing_steps, y_radius, z_radius, x_radius, swing_start)
 
-    path = semicircle_generator(g_radius, g_steps)
-
-    mir_path = deque(path)
-    mir_path.rotate(halfsteps)
-
-    return [path, mir_path, path, mir_path, path, mir_path, ], "shift", 20, (0, halfsteps)
-    
+    return paths, "shift", 20, (0, int(g_steps/2))

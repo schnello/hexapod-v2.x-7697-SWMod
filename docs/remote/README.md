@@ -1,52 +1,59 @@
-# Hexapod Remote (Web-Bluetooth-App)
+# Hexapod Remote (Web Bluetooth app)
 
-Ersatz für die nicht mehr verfügbare **LinkIt Remote (LRemote)** App von MediaTek.
-Die App läuft im Browser des Handys, spricht direkt das LRemote-BLE-Protokoll (v4) und
-funktioniert deshalb **ohne Änderung an der Firmware** – sowohl im normalen Modus als auch
-im Kalibrier-Modus („Hexapod (S)“). Das Layout (Buttons, Slider, Labels, Farben) wird wie
-bei der Original-App vom Roboter geladen.
+Replacement for MediaTek's **LinkIt Remote (LRemote)** app, which is no longer available.
+The app runs in the phone's browser and speaks the LRemote BLE protocol (v4) directly, so it
+works with any LRemote firmware – in normal mode as well as in calibration mode ("Hexapod (S)").
+Like the original app, it loads the layout (buttons, switches, sliders, joystick, labels, colors)
+from the robot.
 
-## Benutzen
+With the current firmware, normal mode shows a **joystick** (forward/backward, steering), the
+**"Seitwärts"** (sideways) switch and the pose buttons (RotateX/Y/Z, Twist) –
+see [software/README.md](../../software/README.md#normal-mode-ui) for how to control the hexapod.
 
-1. Seite über **HTTPS** öffnen, z. B. über GitHub Pages:
+## Usage
+
+1. Open the page via **HTTPS**, e.g. with GitHub Pages:
    `https://<github-user>.github.io/<repo>/remote/`
-   (GitHub → Settings → Pages → Branch `master`, Ordner `/docs`).
-2. Hexapod einschalten, auf **Verbinden** tippen und „Hexapod“ auswählen.
-3. Optional: im Browser-Menü **„Zum Startbildschirm hinzufügen“** – dann verhält sich die
-   Seite wie eine App und startet auch offline.
+   (GitHub → Settings → Pages → branch `master`, folder `/docs`).
+2. Switch on the hexapod, tap **"Verbinden"** (connect) and select "Hexapod".
+3. Optional: use **"Add to Home screen"** in the browser menu – the page then behaves like an
+   app and also starts offline.
 
-| Gerät | Browser |
+| Device | Browser |
 |---|---|
 | Android | Chrome, Edge, Opera, Samsung Internet |
-| iPhone / iPad | App **Bluefy** (Safari/Chrome auf iOS unterstützen kein Web Bluetooth) |
-| Windows / macOS / Linux / ChromeOS | Chrome oder Edge |
+| iPhone / iPad | **Bluefy** app (Safari/Chrome on iOS do not support Web Bluetooth) |
+| Windows / macOS / Linux / ChromeOS | Chrome or Edge |
 
-Firefox unterstützt kein Web Bluetooth.
+Firefox does not support Web Bluetooth.
 
-Lokal testen geht mit `python3 -m http.server` im Ordner `docs/remote` und
-`http://localhost:8000` (localhost gilt als sicherer Kontext).
-Der Button **„Demo-Ansicht ohne Roboter“** zeigt das Layout, ohne etwas zu senden.
+To test locally, run `python3 -m http.server` in the folder `docs/remote` and open
+`http://localhost:8000` (localhost counts as a secure context).
+The button **"Demo-Ansicht ohne Roboter"** (demo view without robot) shows the layout without
+sending anything.
 
-## Sicherheit beim Fahren
+## Safety while driving
 
-* Beim Loslassen, Abbrechen der Geste, App-Wechsel oder Sperren des Bildschirms wird für
-  jeden gedrückten Button sofort ein „Button up“ gesendet, damit der Roboter stehen bleibt.
-* Der Bildschirm bleibt während der Verbindung an (Wake Lock).
-* Bei Verbindungsabbruch werden automatisch 3 Wiederverbindungen versucht.
+* When a finger is lifted, the gesture is cancelled, the app is switched or the screen is locked,
+  a "button up" is sent immediately for every pressed button, so the robot stops.
+  The joystick returns to the center when released.
+* The screen stays on while connected (Wake Lock).
+* If the connection is lost, the app automatically tries to reconnect 3 times.
+  The firmware stops the hexapod while the connection is lost.
 
-## Protokoll (Kurzfassung)
+## Protocol (summary)
 
 Service `3f60ab39-1710-4456-930c-7e9c9539917e`
 
-| Characteristic | Inhalt |
+| Characteristic | Content |
 |---|---|
-| `…1711…` | Anzahl Controls (int32) |
-| `…1712…` | Typ je Control (uint8: 1 Label, 2 Button, 3 Rund-Button, 4 Switch, 5 Slider, 6 Joystick) |
-| `…1713…` / `…1714…` | Grid-Zeilen / -Spalten (int32) |
-| `…1715…` | Farbe je Control (1 orange, 2 gelb, 3 blau, 4 grün, 5 pink, 6 grau) |
-| `…1716…` | Frame je Control: x, y, Breite, Höhe (uint8) |
-| `…1717…` | Texte, mit `\n` getrennt |
-| `5d7a63ff-…` | Config je Control: 4 × int16 (Slider: min, max, init) |
-| `b5d2ff7b-…` | **Event schreiben**: `seq, index, event, 0, data_lo, data_hi` (event 1 = down, 2 = up, 3 = Wert) |
-| `e4b1ddfe-…` | **Label-Update (Notify)**: `index, länge, text\0` |
-| `ae73266e-…` | Protokollversion (4) |
+| `…1711…` | number of controls (int32) |
+| `…1712…` | type per control (uint8: 1 label, 2 button, 3 round button, 4 switch, 5 slider, 6 joystick) |
+| `…1713…` / `…1714…` | grid rows / columns (int32) |
+| `…1715…` | color per control (1 orange, 2 yellow, 3 blue, 4 green, 5 pink, 6 grey) |
+| `…1716…` | frame per control: x, y, width, height (uint8) |
+| `…1717…` | texts, separated by `\n` |
+| `5d7a63ff-…` | config per control: 4 × int16 (slider: min, max, init) |
+| `b5d2ff7b-…` | **write event**: `seq, index, event, 0, data_lo, data_hi` (event 1 = down, 2 = up, 3 = value; joystick value: x in the high byte, y in the low byte, -100..100) |
+| `e4b1ddfe-…` | **label update (notify)**: `index, length, text\0` |
+| `ae73266e-…` | protocol version (4) |

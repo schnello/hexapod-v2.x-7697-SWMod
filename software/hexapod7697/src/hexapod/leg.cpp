@@ -159,6 +159,16 @@ namespace hexapod {
     const float pi = std::acos(-1);
     const float hpi = pi/2;
 
+    namespace {
+        inline float _clampCos(float v) {
+            if (v > 1.0f)
+                return 1.0f;
+            if (v < -1.0f)
+                return -1.0f;
+            return v;
+        }
+    }
+
     void Leg::_forwardKinematics(float angle[3], Point3D& out) {
         float radian[3];
         for(int i=0; i<3; i++)
@@ -183,8 +193,12 @@ namespace hexapod {
         float ar = std::atan2(y, x);
         float lr2 = x*x + y*y;
         float lr = std::sqrt(lr2);
-        float a1 = std::acos((lr2 + kLegJoint2ToJoint3*kLegJoint2ToJoint3 - kLegJoint3ToTip*kLegJoint3ToTip)/(2*kLegJoint2ToJoint3*lr));
-        float a2 = std::acos((lr2 - kLegJoint2ToJoint3*kLegJoint2ToJoint3 + kLegJoint3ToTip*kLegJoint3ToTip)/(2*kLegJoint3ToTip*lr));
+        if (lr < 1e-3f)     // tip at joint 2: avoid division by zero
+            lr = 1e-3f;
+        // clamp cosine values: a target out of reach would otherwise
+        // make acos() return NaN -> leg is stretched toward the target instead
+        float a1 = std::acos(_clampCos((lr2 + kLegJoint2ToJoint3*kLegJoint2ToJoint3 - kLegJoint3ToTip*kLegJoint3ToTip)/(2*kLegJoint2ToJoint3*lr)));
+        float a2 = std::acos(_clampCos((lr2 - kLegJoint2ToJoint3*kLegJoint2ToJoint3 + kLegJoint3ToTip*kLegJoint3ToTip)/(2*kLegJoint3ToTip*lr)));
         angles[1] = (ar + a1) * 180 / pi;
         angles[2] = 90 - ((a1 + a2)  * 180 / pi);
     }
