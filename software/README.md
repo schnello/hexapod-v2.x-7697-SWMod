@@ -63,6 +63,8 @@ The LRemote app is no longer available for current phones. Use the browser based
 +------------------------------+
 ```
 
+<img src="files/remote_ui.png" width="260" alt="Web remote in normal mode (demo view)">
+
 * **up / down**: walk forward / backward, more stick = faster
   (first longer steps, then faster steps, then the next faster gait)
 * **left / right**: steer like a car – combined with up/down the hexapod walks curves,

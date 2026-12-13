@@ -35,6 +35,10 @@ versions of these two parts.
 * **Calibration mode** for offset and scale of each servo.
 * **No external libraries**: the PCA9685 servo driver is built in.
 
+<img src="software/files/remote_ui.png" width="260" alt="Web remote with pose buttons, sideways switch and joystick">
+
+The web remote (demo view).
+
 Dimensions, speeds and gait limits are set in
 [`config.h`](software/hexapod7697/src/hexapod/config.h).
 
