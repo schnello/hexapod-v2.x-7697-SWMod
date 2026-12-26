@@ -26,6 +26,9 @@ namespace hexapod {
         void moveTipLocal(const Point3D& to);
         const Point3D& getTipPositionLocal(void);
 
+        // switch the servos off, the next move is always sent
+        void off(void);
+
         // 
         Servo* get(int partIndex) {
             return servos_[partIndex];

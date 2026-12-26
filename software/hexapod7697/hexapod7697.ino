@@ -1,7 +1,11 @@
 
+#include <LFlash.h>
+
 #include "src/setting_mode.h"
 #include "src/normal_mode.h"
+#include "src/wifi_update.h"
 
+#include "src/hexapod/config.h"
 #include "src/hexapod/debug.h"
 #include "src/hexapod/hexapod.h"
 
@@ -41,7 +45,7 @@ void boot_wait(int wait_for = 2000) {
 void setup() {
   //Initialize serial and wait for port to open:
   Serial.begin(115200);
-  Serial.println("Starting...");
+  Serial.println("Starting... " FIRMWARE_VERSION);
 
   //
   // Common setup()
@@ -54,7 +58,17 @@ void setup() {
   pinMode(2, INPUT);
   pinMode(3, INPUT);
 
+  // used by the update and the calibration
+  LFlash.begin();
+
+  // does not return if a firmware update was requested
+  wifi_update_boot();
+
+#if SERVO_TEST_ONLY
+  _mode = 1;
+#else
   boot_wait();
+#endif
 
   hexapod::initLogOutput(log_output, millis);
   hexapod::Hexapod.init(_mode == 1);

@@ -3,6 +3,7 @@
 #include "movement.h"
 #include "gait.h"
 #include "leg.h"
+#include "posture.h"
 
 namespace hexapod {
 
@@ -22,26 +23,45 @@ namespace hexapod {
         // walk: stick command for the real-time gait
         void process(MovementMode mode, const WalkCommand& walk, int elapsed);
 
+        // lie down (legs stretched out, servos off) or stand up again.
+        // The move itself is done by process().
+        void toggleRest();
+
+        // move the body slowly up (1) or down (-1), 0: stop. Standing and
+        // walking only. Poses and lying down go back to the standby height first.
+        void moveHeight(int direction) { heightDirection_ = direction; }
+        float height() const { return height_; }    // mm, relative to standby
+
         // Calibration API
 
-        void calibrationSave(); // write to flash
+        bool calibrationSave(); // write to flash
         void calibrationGet(int legIndex, int partIndex, int& offset, int& scale);  // read servo setting
         void calibrationSet(int legIndex, int partIndex, int offset, int scale);    // update servo setting
-        int calibrationTest(int legIndex, int partIndex, float angle);              // test servo setting, returns pulse (us)
+        // test servo setting: calibrationProcess() moves the servo slowly to
+        // this angle, returns the pulse at the end of the move (us)
+        int calibrationTest(int legIndex, int partIndex, float angle);
+        void calibrationProcess(int elapsed);
         void calibrationReset(); // set all servos to neutral (0) and write to flash
 
     private:
         void calibrationLoad(); // read from flash
+        void calibrationDeleteOld(); // once per kCalibrationVersion
 
         void moveLegs(const Locations& location);
-        void standUp();
+        void movePosture(int elapsed);
+        void updateHeight(bool normal, int elapsed);
+        void processStanding(MovementMode mode, const WalkCommand& walk, int elapsed);
 
     private:
         MovementMode mode_;
         Movement movement_;
         Leg legs_[6];
         Gait gait_;
+        Posture posture_;
+        float calibrationTarget_[6][3] = {};
         bool walking_ = false;
+        float height_ = 0;
+        int heightDirection_ = 0;
     };
 
     extern HexapodClass Hexapod;

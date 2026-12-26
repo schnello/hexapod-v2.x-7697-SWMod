@@ -6,8 +6,10 @@
 #endif
 
 #include "linkit_control/ui_controls.h"
+#include "hexapod/config.h"
 #include "hexapod/debug.h"
 #include "hexapod/hexapod.h"
+#include "wifi_update.h"
 
 #define WIDTH 9
 #define HEIGHT 18
@@ -50,12 +52,19 @@ static Label text4("0", T_X(3), T_Y(3), T_W, T_H, RC_PINK);
 static Button button4l(40, "-", Bl_X(3), Bl_Y(3), B_W, B_H, RC_BLUE);
 static Button button4r(41, "+", Br_X(3), Br_Y(3), B_W, B_H, RC_BLUE);
 
-static Button buttonSave(60, "Save", 0, Bl_Y(5), 5, B_H, RC_GREEN);
-static Button buttonReset(70, "Reset all (hold 2s)", 5, Bl_Y(5), 4, B_H, RC_ORANGE);
+static Label label6(FIRMWARE_VERSION, L_X(5), L_Y(5), L_W, L_H);
+static Button buttonSave(60, "Save", 0, Bl_Y(5), 3, B_H, RC_GREEN);
+static Button buttonReset(70, "Reset all (hold 2s)", 3, Bl_Y(5), 3, B_H, RC_ORANGE);
+static Button buttonUpdate(80, "WLAN-Update (hold 2s)", 6, Bl_Y(5), 3, B_H, RC_BLUE);
 
-// hold time of the reset button, in auto-repeat events (500 ms each)
-static const int kResetHoldCount = 4;
-static int _reset_hold = 0;
+// hold time of the reset and update button, in auto-repeat events (500 ms each)
+static const int kHoldCount = 4;
+static int _hold = 0;
+
+static bool held_long_enough(ButtonGroup::mode mode) {
+  _hold = (mode == ButtonGroup::mode::DOWN) ? 0 : _hold + 1;
+  return _hold == kHoldCount;
+}
 
 static ButtonGroup btnGroup;
 
@@ -64,15 +73,38 @@ static ButtonGroup btnGroup;
 
 static Label label5("Servo test", L_X(4), L_Y(4), L_W, L_H);
 static Button button5l(-45, "-45°", 0, Bl_Y(4), 2, B_H, RC_YELLOW);
-static Button button5c(0, "0°", 2, Bl_Y(4), 2, B_H, RC_YELLOW);
-static Button button5r(45, "+45°", 4, Bl_Y(4), 2, B_H, RC_YELLOW);
+static Button button5c(0, "0°", 2, Bl_Y(4), 1, B_H, RC_YELLOW);
+static Button button5r(45, "+45°", 3, Bl_Y(4), 2, B_H, RC_YELLOW);
 
-// Foot joint only: stretch the leg beyond the normal range in small steps,
+// Small steps from the current test angle, thigh and foot -90..+90
+// (600 to 2400 us, see kServoMinStretch in servo.cpp),
 // so it can be stopped before the servo runs into its end stop.
-static const int kStretchFrom = 60;
-static const int kStretchStep = 5;
-static const int kStretchMax = 90;
-static Button button5s(kStretchMax, "Stretch +5°", 6, Bl_Y(4), 3, B_H, RC_ORANGE);
+#if SERVO_TEST_ONLY
+static const int kStep = 1;     // 10 us
+static const int kStepMin[3] = {-45, -100, -100};    // 500 to 2500 us
+static const int kStepMax[3] = {45, 100, 100};
+#else
+static const int kStep = 5;
+static const int kStepMin[3] = {-45, -90, -90};   // body, thigh, foot
+static const int kStepMax[3] = {45, 90, 90};
+#endif
+static const int kIdStepDown = 100;
+static const int kIdStepUp = 101;
+static Button button5d(kIdStepDown, "-5°", 5, Bl_Y(4), 2, B_H, RC_ORANGE);
+static Button button5u(kIdStepUp, "+5°", 7, Bl_Y(4), 2, B_H, RC_ORANGE);
+
+#if SERVO_TEST_ONLY
+// The test firmware has only these buttons, for front right / thigh.
+// The steps of 10 us are for finding the pulse where a servo jumps back.
+static Label labelTest("front right thigh", 0, 0, WIDTH, 2);
+static Label labelResult("0°", 0, 3, WIDTH, 2, RC_PINK);
+static Button buttonTestMin(-90, "-90°", 0, 6, 3, 5, RC_YELLOW);
+static Button buttonTestZero(0, "0°", 3, 6, 3, 5, RC_GREEN);
+static Button buttonTestMax(85, "+85°", 6, 6, 3, 5, RC_YELLOW);
+static Button buttonTestDown(kIdStepDown, "-1°", 0, 11, 4, 3, RC_ORANGE);
+static Button buttonTestUp(kIdStepUp, "+1°", 5, 11, 4, 3, RC_ORANGE);
+static Label labelVersion(FIRMWARE_VERSION, 0, 14, WIDTH, 1);
+#endif
 
 static ButtonGroup btnGroupTest;
 
@@ -94,7 +126,11 @@ const static String _joint_table[] = {
 };
 
 static int _cur_leg = 0;
+#if SERVO_TEST_ONLY
+static int _cur_joint = 1;    // thigh
+#else
 static int _cur_joint = 0;
+#endif
 static int _cur_offset = 0;
 static int _cur_scale = 0;
 static int _test_angle[3*6] = {0};
@@ -106,15 +142,20 @@ void update_text(void) {
   text4.updateText(String(1+0.01*_cur_scale));
 }
 
-// move the selected joint to its test angle and show angle and pulse
+// move the selected joint slowly to its test angle (done by setting_loop)
+// and show angle and pulse at the end of the move
 static void test_current(void) {
   const int angle = _test_angle[_cur_leg*3+_cur_joint];
   const int us = hexapod::Hexapod.calibrationTest(_cur_leg, _cur_joint, angle);
   // updateText() is limited to 15 bytes
+#if SERVO_TEST_ONLY
+  labelResult.updateText(String(angle) + "° " + us + "us");
+#else
   label5.updateText(String(angle) + "° " + us + "us");
+#endif
 }
 
-static uint8_t led_blink_state = 0;
+static unsigned long _last_move = 0;
 
 void setting_setup(void) {
 
@@ -123,29 +164,48 @@ void setting_setup(void) {
   //
   // initialize config mode UI
   //
+#if SERVO_TEST_ONLY
+  LRemote.setName("Hexapod (T)");
+#else
   LRemote.setName("Hexapod (S)");
+#endif
   LRemote.setOrientation(RC_PORTRAIT);
   LRemote.setGrid(WIDTH, HEIGHT);
 
+#if SERVO_TEST_ONLY
+  LRemote_addControls({
+    &labelTest, &labelResult,
+    &buttonTestMin, &buttonTestZero, &buttonTestMax,
+    &buttonTestDown, &buttonTestUp,
+    &labelVersion, &buttonUpdate
+  });
+#else
   LRemote_addControls({
     &label1, &text1, &button1l, &button1r,  // row1
     &label2, &text2, &button2l, &button2r,  // row2
     &label3, &text3, &button3l, &button3r,  // row3
     &label4, &text4, &button4l, &button4r,  // row4
-    &label5, &button5l, &button5c, &button5r, &button5s, // row5
-    &buttonSave, &buttonReset               // row6
+    &label5, &button5l, &button5c, &button5r, &button5d, &button5u, // row5
+    &buttonSave, &buttonReset,              // row6
+    &label6, &buttonUpdate                  // row6
   });
+#endif
 
   //
   // Button group
   //  
+#if SERVO_TEST_ONLY
+  btnGroup.addControl(buttonUpdate);
+#else
   btnGroup.addControls({
     &button1l, &button1r,
     &button2l, &button2r,
     &button3l, &button3r,
     &button4l, &button4r,
-    &buttonSave, &buttonReset
+    &buttonSave, &buttonReset,
+    &buttonUpdate
   });
+#endif
 
   btnGroup.config([](int btn_id, ButtonGroup::mode mode) {
     if (mode != ButtonGroup::mode::DOWN && mode != ButtonGroup::mode::REPEAT)
@@ -184,12 +244,22 @@ void setting_setup(void) {
       break;
     case 7:
       // deletes the calibration of all servos: only after holding the button
-      _reset_hold = (mode == ButtonGroup::mode::DOWN) ? 0 : _reset_hold + 1;
-      if (_reset_hold != kResetHoldCount)
+      if (!held_long_enough(mode))
         return;
       hexapod::Hexapod.calibrationReset();
       hexapod::Hexapod.calibrationGet(_cur_leg, _cur_joint, _cur_offset, _cur_scale);
       break;
+    case 8:
+      // restarts the board if Wi-Fi is configured, see wifi_update.h
+      if (!held_long_enough(mode))
+        return;
+      if (!wifi_update_request())
+#if SERVO_TEST_ONLY
+        labelVersion.updateText("no WLAN config");
+#else
+        label6.updateText("no WLAN config");
+#endif
+      return;
     }
     update_text();
   });
@@ -197,20 +267,27 @@ void setting_setup(void) {
   //
   // Button group: Testing
   //  
+#if SERVO_TEST_ONLY
   btnGroupTest.addControls({
-    &button5l, &button5c, &button5r, &button5s
+    &buttonTestMin, &buttonTestZero, &buttonTestMax,
+    &buttonTestDown, &buttonTestUp
   });
+#else
+  btnGroupTest.addControls({
+    &button5l, &button5c, &button5r, &button5d, &button5u
+  });
+#endif
 
   btnGroupTest.config([](int btn_id, ButtonGroup::mode mode) {
     if (mode != ButtonGroup::mode::DOWN)
       return;
     int& angle = _test_angle[_cur_leg*3+_cur_joint];
-    if (btn_id == kStretchMax) {
-      if (_cur_joint != 2)
-        return;
-      angle = angle < kStretchFrom ? kStretchFrom : angle + kStretchStep;
-      if (angle > kStretchMax)
-        angle = kStretchMax;
+    if (btn_id == kIdStepDown || btn_id == kIdStepUp) {
+      angle += btn_id == kIdStepUp ? kStep : -kStep;
+      if (angle > kStepMax[_cur_joint])
+        angle = kStepMax[_cur_joint];
+      else if (angle < kStepMin[_cur_joint])
+        angle = kStepMin[_cur_joint];
     }
     else {
       angle = btn_id;
@@ -232,25 +309,30 @@ void setting_setup(void) {
   }
 
   LRemote.begin();
+  _last_move = millis();
 }
 
 void setting_loop(void) {
 
+  wifi_update_serial();
+
   // check if we are connect by some 
   // BLE central device, e.g. an mobile app
-  if(!LRemote.connected()) {
-    delay(500);
-    led_blink_state = !led_blink_state;
-  } else {
-    // The interval between button down/up
-    // can be very short - e.g. a quick tap
-    // on the screen.
-    // We could lose some event if we
-    // delay something like 100ms.
-    delay(15);
-    led_blink_state = 1;
-  }
-  digitalWrite(LED_BUILTIN, led_blink_state ? HIGH : LOW);
+  // (LED: on = connected, blinking = waiting)
+  const bool led = LRemote.connected() || (millis() / 500) % 2;
+  digitalWrite(LED_BUILTIN, led ? HIGH : LOW);
+
+  // The interval between button down/up
+  // can be very short - e.g. a quick tap
+  // on the screen.
+  // We could lose some event if we
+  // delay something like 100ms.
+  // The servo moves need short steps, too.
+  delay(15);
+
+  const unsigned long now = millis();
+  hexapod::Hexapod.calibrationProcess(now - _last_move);
+  _last_move = now;
 
   // Process the incoming BLE write request
   // and translate them to control events

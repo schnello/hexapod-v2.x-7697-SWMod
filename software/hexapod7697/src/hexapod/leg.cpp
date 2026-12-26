@@ -153,6 +153,14 @@ namespace hexapod {
         return tipPosLocal_;
     }
 
+    void Leg::off(void) {
+        for(int i=0;i<3;i++)
+            servos_[i]->off();
+        // NaN is not equal to any position, so the next move is not skipped
+        tipPos_ = Point3D(NAN, NAN, NAN);
+        tipPosLocal_ = tipPos_;
+    }
+
     //
     // Private
     //

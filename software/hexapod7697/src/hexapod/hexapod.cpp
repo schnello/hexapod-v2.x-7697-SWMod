@@ -24,44 +24,46 @@ namespace hexapod {
     void HexapodClass::init(bool setting) {
         Servo::init();
 
-        LFlash.begin();
+        // LFlash.begin() is called in setup()
+        calibrationDeleteOld();
+#if !SERVO_TEST_ONLY
         calibrationLoad();
+#endif
 
-        // rise slowly to standby (not in setting mode: calibration needs
-        // the servos at their test angles)
-        if (!setting) {
-            standUp();
-            processMovement(MOVEMENT_STANDBY);
-        }
+        // The first movement step sets the standby position, nothing is sent
+        // to the servos yet.
+        movement_.next(0);
+
+        // stand up slowly, done by process() (not in setting mode: calibration
+        // needs the servos at their test angles)
+        if (!setting)
+            posture_.standUp();
 
         LOG_INFO("Hexapod init done.");
     }
 
-    //
-    // After power on the servo positions are unknown and the first command
-    // makes them jump. So the first pose is a low sitting pose (close to
-    // how the hexapod lies when switched off), then the body rises slowly
-    // and smoothly to standby height. The feet stay where they are.
-    //
-    void HexapodClass::standUp() {
-        const Locations& stand = standbyLocations();
-        Locations sit = stand;
-        for (int i = 0; i < 6; i++)
-            sit.at(i).z_ += config::kStandUpLower;
+    void HexapodClass::toggleRest() {
+        if (posture_.wantsUp())
+            posture_.lieDown();
+        else
+            posture_.standUp();
+    }
 
-        moveLegs(sit);
-        delay(config::kStandUpSettle);
+    void HexapodClass::movePosture(int elapsed) {
+        const bool wasOff = posture_.state() == Posture::OFF;
+        posture_.update(elapsed);
 
-        const int step = 10;
-        for (int t = step; t <= config::kStandUpDuration; t += step) {
-            float u = (float)t / config::kStandUpDuration;
-            u = u * u * (3 - 2 * u);    // smooth start and end
-            Locations pos = sit;
-            pos += (stand - sit) * u;
-            moveLegs(pos);
-            delay(step);
+        if (posture_.state() == Posture::OFF) {
+            if (!wasOff) {
+                for (int i = 0; i < 6; i++)
+                    legs_[i].off();
+            }
+            return;
         }
-        moveLegs(stand);
+        for (int i = 0; i < 6; i++) {
+            if (posture_.legActive(i))
+                legs_[i].moveTipLocal(posture_.tip(i));
+        }
     }
 
     void HexapodClass::processMovement(MovementMode mode, int elapsed) {
@@ -69,9 +71,49 @@ namespace hexapod {
     }
 
     void HexapodClass::process(MovementMode mode, const WalkCommand& walk, int elapsed) {
+        if (posture_.state() != Posture::STANDING) {
+            movePosture(elapsed);
+            return;
+        }
+        if (posture_.wantsUp()) {
+            processStanding(mode, walk, elapsed);
+            return;
+        }
+        // lie down: first end walking or a pose in the standby position
+        processStanding(MOVEMENT_STANDBY, WalkCommand(), elapsed);
+        if (!walking_ && movement_.settledInStandby() && height_ == 0)
+            movePosture(elapsed);
+    }
+
+    // normal: go back to the standby height
+    void HexapodClass::updateHeight(bool normal, int elapsed) {
+        float target = height_;
+        if (normal)
+            target = 0;
+        else if (heightDirection_ && (walking_ || movement_.settledInStandby()))
+            target = heightDirection_ > 0 ? config::kHeightMax : config::kHeightMin;
+
+        const float step = config::kHeightSpeed * elapsed / 1000;
+        float height = target;
+        if (target > height_ + step)
+            height = height_ + step;
+        else if (target < height_ - step)
+            height = height_ - step;
+
+        if (!walking_ || gait_.heightPossible(height))
+            height_ = height;
+        gait_.setHeight(height_);
+    }
+
+    void HexapodClass::processStanding(MovementMode mode, const WalkCommand& walk, int elapsed) {
         // table movements (poses like rotate / twist) have priority,
         // the stick only walks while no such movement is requested
         const bool wantWalk = (mode == MOVEMENT_STANDBY) && !walk.isZero();
+
+        // the poses are made for the standby height, wait until it is reached
+        updateHeight(mode != MOVEMENT_STANDBY || !posture_.wantsUp(), elapsed);
+        if (height_ != 0)
+            mode = MOVEMENT_STANDBY;
 
         if (walking_) {
             // finish walking first: with a zero command the gait puts all
@@ -106,12 +148,14 @@ namespace hexapod {
     }
 
     void HexapodClass::moveLegs(const Locations& location) {
+        // body higher = all feet lower
+        const Point3D offset(0, 0, height_);
         for(int i=0;i<6;i++) {
-            legs_[i].moveTip(location.get(i));
+            legs_[i].moveTip(location.get(i) - offset);
         }
     }
 
-    void HexapodClass::calibrationSave() {
+    bool HexapodClass::calibrationSave() {
 
         short data[6*3*2];
 
@@ -124,7 +168,7 @@ namespace hexapod {
             }
         }
 
-        LFlash.write(
+        return LFLASH_OK == LFlash.write(
             "HEXAPOD",
             "CALI",
             LFLASH_RAW_DATA,
@@ -144,8 +188,32 @@ namespace hexapod {
 
     int HexapodClass::calibrationTest(int legIndex, int partIndex, float angle) {
         auto servo = legs_[legIndex].get(partIndex);
-        servo->setAngle(angle, true);
-        return servo->getPulse();
+        calibrationTarget_[legIndex][partIndex] = angle;
+        if (servo->getPulse() == 0)     // first move: position unknown
+            servo->setAngle(angle, true);
+        return servo->pulseFor(angle, true);
+    }
+
+    void HexapodClass::calibrationProcess(int elapsed) {
+        if (elapsed > config::kCalibrationMaxStep)
+            elapsed = config::kCalibrationMaxStep;
+        const float step = config::kCalibrationSpeed * elapsed / 1000;
+
+        for(int i=0;i<6;i++) {
+            for(int j=0;j<3;j++) {
+                auto servo = legs_[i].get(j);
+                const float target = calibrationTarget_[i][j];
+                const float angle = servo->getAngle();
+                if (servo->getPulse() == 0 || angle == target)
+                    continue;
+                if (target > angle + step)
+                    servo->setAngle(angle + step, true);
+                else if (target < angle - step)
+                    servo->setAngle(angle - step, true);
+                else
+                    servo->setAngle(target, true);
+            }
+        }
     }
 
     void HexapodClass::calibrationReset() {
@@ -159,6 +227,31 @@ namespace hexapod {
             }
         }
         calibrationSave();
+    }
+
+    void HexapodClass::calibrationDeleteOld() {
+        short version = 0;
+        uint32_t size = sizeof(version);
+        auto status = LFlash.read("HEXAPOD", "CALVER", (uint8_t *)&version, &size);
+        if (status == LFLASH_OK && size == sizeof(version) && version == config::kCalibrationVersion)
+            return;
+
+        // the old values go to the serial log, the servos are not moved
+        calibrationLoad();
+        for(int i=0;i<6;i++) {
+            for(int j=0;j<3;j++) {
+                int offset, scale;
+                legs_[i].get(j)->getParameter(offset, scale);
+                LOG_INFO("Old calibration deleted: leg %d joint %d had offset=%d scale=%d", i, j, offset, scale);
+                legs_[i].get(j)->setParameter(0, 0, false);
+            }
+        }
+
+        // store the number only after the values were deleted
+        version = config::kCalibrationVersion;
+        if (!calibrationSave() ||
+            LFlash.write("HEXAPOD", "CALVER", LFLASH_RAW_DATA, (const uint8_t *)&version, sizeof(version)) != LFLASH_OK)
+            LOG_INFO("Deleting the old calibration failed");
     }
 
     void HexapodClass::calibrationLoad() {

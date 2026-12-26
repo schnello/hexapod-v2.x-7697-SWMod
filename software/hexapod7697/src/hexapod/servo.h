@@ -9,12 +9,15 @@ namespace hexapod {
     public:
         Servo(int legIndex, int partIndex);
 
-        // angle: 0 means center, range is -60~60
-        // stretch: allow the foot joint up to +90 (leg straight). Only for
-        // calibration, walking and poses must stay in the normal range.
+        // angle: 0 means center (1500 us for every joint), normal range is
+        // -45~45 (body), -45~75 (thigh), -60~60 (foot)
+        // stretch: allow -90~90 (thigh and foot). Only for calibration,
+        // walking and poses must stay in the normal range.
         void setAngle(float angle, bool stretch = false);
         float getAngle(void);
-        int getPulse(void);     // last pulse width sent to the servo, us
+        void off(void);         // no pulse, the servo is free until the next setAngle()
+        int getPulse(void);     // last pulse width sent to the servo, us (0: none)
+        int pulseFor(float angle, bool stretch = false);    // pulse width setAngle() would send, us
 
         void getParameter(int& offset, int& scale) {
             offset = offset_;
@@ -29,6 +32,10 @@ namespace hexapod {
         }
 
     private:
+        float limitAngle(float angle, bool stretch);
+        void writePWM(int off); // off: ticks, 4096 = output off
+
+    private:
         float angle_;
         bool stretch_;
         int pulse_;
@@ -37,8 +44,6 @@ namespace hexapod {
         bool inverse_;
         int offset_;
         int scale_;
-        int range_;
-        float adjust_angle_;
     };
 
 }

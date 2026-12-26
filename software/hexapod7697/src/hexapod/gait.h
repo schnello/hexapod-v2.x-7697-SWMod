@@ -62,6 +62,12 @@ namespace hexapod {
 
         void setCommand(const WalkCommand& cmd);
 
+        // Body height relative to standby (mm, + higher). locations() do not
+        // contain it, but stride and lift depend on it.
+        void setHeight(float height);
+        // false: a foot is still too far out for this height, try again later
+        bool heightPossible(float height) const;
+
         // advance by elapsed ms
         void update(int elapsed);
 
@@ -81,6 +87,8 @@ namespace hexapod {
 
         void rampTwist(float dt);
         float footSpeedMax(const Twist& t) const;
+        float capacity(int type) const;
+        float liftLimit(int leg, const Point3D& p) const;
         Type selectType(float footSpeed) const;
         float stanceTime(float footSpeed) const;
         Point3D swingTarget(int leg, float ts) const;
@@ -93,6 +101,10 @@ namespace hexapod {
     private:
         Locations neutral_;
         Locations feet_;
+
+        float height_ = 0;          // mm
+        float reach_ = 0;           // mm, safety clamp for feet on the ground
+        float halfStride_ = 0;      // mm, foot offset from neutral at touchdown
 
         Twist target_;          // commanded (already limited to leg reach)
         Twist current_;         // ramped

@@ -32,9 +32,9 @@ namespace hexapod {
         };
 
         const GaitParams kParams[Gait::TYPE_COUNT] = {
-            { 5.0f / 6, 1.0f / 6, 0.5f,     1.8f },  // WAVE
-            { 2.0f / 3, 1.0f / 3, 1.0f / 3, 1.0f },  // TETRAPOD
-            { 0.5f,     0.5f,     0.5f,     0.6f },  // TRIPOD
+            { 5.0f / 6, 1.0f / 6, 0.5f,     3.0f },  // WAVE
+            { 2.0f / 3, 1.0f / 3, 1.0f / 3, 1.5f },  // TETRAPOD
+            { 0.5f,     0.5f,     0.5f,     1.0f },  // TRIPOD
         };
 
         // switch to the next faster gait above this part of its capacity,
@@ -49,11 +49,6 @@ namespace hexapod {
             return kGaitSwingTimeMin * d / (1 - d);
         }
 
-        // highest foot speed a gait can walk with full strides
-        float capacity(int type) {
-            return 2 * kGaitHalfStrideMax / stanceMin(type);
-        }
-
         // legs in the air at the same time (wave 1, tetrapod 2, tripod 3)
         int maxSwinging(int type) {
             return (int)(6 * (1 - kParams[type].duty) + 0.5f);
@@ -61,9 +56,6 @@ namespace hexapod {
 
         // fastest gait in use
         const Gait::Type kFastestGait = kGaitTripod ? Gait::TRIPOD : Gait::TETRAPOD;
-
-        // maximum foot speed (on the ground) of the whole gait
-        const float kFootSpeedMax = capacity(kFastestGait);
 
         // phase where the swing of a leg starts (leg index see Leg::Leg)
         float legOffset(int type, int leg) {
@@ -129,23 +121,75 @@ namespace hexapod {
         const float kOutX[6] = { 0.7071f, 1.0f, 0.7071f, -0.7071f, -1.0f, -0.7071f };
         const float kOutY[6] = { 0.7071f, 0.0f, -0.7071f, -0.7071f, 0.0f, 0.7071f };
 
-        // Maximum lift (mm) depending on how far the foot is moved toward
-        // the body (mm, in steps of 5 mm), for any foot offset up to
-        // kGaitReachMax. Computed from the leg kinematics and joint limits
-        // (pathTool), 1 mm safety margin.
-        const float kLiftLimit[] = { 29.0f, 27.0f, 24.5f, 22.5f, 20.5f, 19.0f, 15.5f, 13.5f, 11.0f, 9.5f, 8.0f };
-        const int kLiftLimitCount = sizeof(kLiftLimit) / sizeof(kLiftLimit[0]);
+        // How far a foot can move from its neutral position (mm, any
+        // direction) for the body heights kHeightMin, kHeightMin + 5 mm, ...
+        // Computed from the leg kinematics and joint limits (1 degree margin),
+        // so that the foot can still be lifted by 8 mm everywhere.
+        const float kReach[] = { 26.0f, 36.0f, 48.0f, 46.0f, 43.0f, 39.0f, 35.0f, 30.0f };
+        const float kReachStep = 5.0f;
+        const int kReachCount = sizeof(kReach) / sizeof(kReach[0]);
 
-        float liftLimit(float inward) {
-            if (inward <= 0)
-                return kLiftLimit[0];
-            float idx = inward / 5.0f;
+        float reachLimit(float height) {
+            const float idx = clampf((height - kHeightMin) / kReachStep, 0, kReachCount - 1);
             int i = (int)idx;
-            if (i >= kLiftLimitCount - 1)
-                return kLiftLimit[kLiftLimitCount - 1];
-            float k = idx - i;
-            return kLiftLimit[i] + (kLiftLimit[i + 1] - kLiftLimit[i]) * k;
+            if (i > kReachCount - 2)
+                i = kReachCount - 2;
+            const float r = kReach[i] + (kReach[i + 1] - kReach[i]) * (idx - i);
+            return r < kGaitReachMax ? r : kGaitReachMax;
         }
+
+        // Highest foot position (mm, relative to the joints) at a horizontal
+        // distance r from joint 1: up to the thigh limit (75 degree) and the
+        // foot limit (-60 degree), 1 degree margin each.
+        const float kThighMax = 74 * kPi / 180;
+        const float kKneeMin = (90 - 59) * kPi / 180;       // angle between thigh and foot
+        const float kKneeX = kLegJoint1ToJoint2 + kLegJoint2ToJoint3 * std::cos(kThighMax);
+        const float kKneeZ = kLegJoint2ToJoint3 * std::sin(kThighMax);
+        const float kTipDistMin2 = kLegJoint2ToJoint3 * kLegJoint2ToJoint3 + kLegJoint3ToTip * kLegJoint3ToTip
+            - 2 * kLegJoint2ToJoint3 * kLegJoint3ToTip * std::cos(kKneeMin);    // joint 2 to tip, squared
+
+        float maxFootZ(float r) {
+            const float dx = r - kKneeX;
+            const float h2 = kLegJoint3ToTip * kLegJoint3ToTip - dx * dx;
+            float z = kKneeZ - (h2 > 0 ? std::sqrt(h2) : 0);
+            const float x = r - kLegJoint1ToJoint2;
+            const float v2 = kTipDistMin2 - x * x;
+            if (v2 > 0 && z > -std::sqrt(v2))
+                z = -std::sqrt(v2);
+            return z;
+        }
+    }
+
+    void Gait::setHeight(float height) {
+        height_ = height;
+        reach_ = reachLimit(height);
+        halfStride_ = kGaitHalfStrideMax * reach_ / kGaitReachMax;
+    }
+
+    bool Gait::heightPossible(float height) const {
+        const float r = reachLimit(height);
+        if (r >= reach_)
+            return true;
+        for (int i = 0; i < 6; i++) {
+            const Point3D d = feet_.get(i) - neutral_.get(i);
+            if (d.x_ * d.x_ + d.y_ * d.y_ > r * r)
+                return false;
+        }
+        return true;
+    }
+
+    // highest foot speed a gait can walk with full strides
+    float Gait::capacity(int type) const {
+        return 2 * halfStride_ / stanceMin(type);
+    }
+
+    // how far a foot can be lifted at this position
+    float Gait::liftLimit(int leg, const Point3D& p) const {
+        const Point3D& n = neutral_.get(leg);
+        const float x = p.x_ - n.x_ + kOutX[leg] * kStandReach;     // from joint 1
+        const float y = p.y_ - n.y_ + kOutY[leg] * kStandReach;
+        const float lift = maxFootZ(std::sqrt(x * x + y * y)) - (n.z_ - height_);
+        return lift > 0 ? lift : 0;
     }
 
     void Gait::start(const Locations& neutral) {
@@ -176,9 +220,10 @@ namespace hexapod {
         // scale the whole command down if a leg would need a longer stride
         // than possible. Scaling all components together keeps the curve
         // radius, so curves stay the same, only slower.
-        float s = footSpeedMax(t);
-        if (s > kFootSpeedMax) {
-            float k = kFootSpeedMax / s;
+        const float limit = capacity(kFastestGait);
+        const float s = footSpeedMax(t);
+        if (s > limit) {
+            const float k = limit / s;
             t.vx *= k;
             t.vy *= k;
             t.w *= k;
@@ -253,8 +298,8 @@ namespace hexapod {
             const float d = std::sqrt(dx * dx + dy * dy);
             const float fx = -(current_.vx - current_.w * p.y_);
             const float fy = -(current_.vy + current_.w * p.x_);
-            if (d > kGaitHalfStrideMax && dx * fx + dy * fy > 0) {
-                const float ki = clampf((kGaitReachMax - d) / (kGaitReachMax - kGaitHalfStrideMax), 0, 1);
+            if (d > halfStride_ && dx * fx + dy * fy > 0) {
+                const float ki = clampf((reach_ - d) / (reach_ - halfStride_), 0, 1);
                 if (ki < k)
                     k = ki;
             }
@@ -273,7 +318,7 @@ namespace hexapod {
             p.x_ = x;
             p.y_ = y;
             p.z_ = neutral_.get(i).z_;
-            clampHorizontal(p, neutral_.get(i), kGaitReachMax);
+            clampHorizontal(p, neutral_.get(i), reach_);
             stanceElapsed_[i] += dt;
         }
 
@@ -295,8 +340,7 @@ namespace hexapod {
             p.y_ = swingStart_[i].y_ + (target.y_ - swingStart_[i].y_) * f;
 
             // a lifted foot cannot move far toward the body: lower it there
-            const float inward = -((p.x_ - n.x_) * kOutX[i] + (p.y_ - n.y_) * kOutY[i]);
-            const float limit = liftLimit(inward);
+            const float limit = liftLimit(i, p);
             p.z_ = n.z_ + (lift < limit ? lift : limit);
 
             if (finished) {
@@ -321,7 +365,7 @@ namespace hexapod {
             // foot velocity relative to the body
             const float fx = -(current_.vx - current_.w * p.y_);
             const float fy = -(current_.vy + current_.w * p.x_);
-            if (dx * dx + dy * dy >= kGaitHalfStrideMax * kGaitHalfStrideMax && dx * fx + dy * fy > 0) {
+            if (dx * dx + dy * dy >= halfStride_ * halfStride_ && dx * fx + dy * fy > 0) {
                 due_[i] = true;
                 urgent_[i] = true;
             }
@@ -418,7 +462,7 @@ namespace hexapod {
         const float lo = stanceMin(type_);
         if (footSpeed < 1.0f)
             return lo;      // stopping: put the feet back briskly
-        return clampf(2 * kGaitHalfStrideMax / footSpeed, lo, kParams[type_].stanceMax);
+        return clampf(2 * halfStride_ / footSpeed, lo, kParams[type_].stanceMax);
     }
 
     // touchdown point: ahead of the neutral position by half the distance
@@ -434,7 +478,7 @@ namespace hexapod {
             n.x_ * c - n.y_ * s + current_.vx * half,
             n.x_ * s + n.y_ * c + current_.vy * half,
             n.z_);
-        clampHorizontal(p, n, kGaitHalfStrideMax);
+        clampHorizontal(p, n, halfStride_);
         return p;
     }
 

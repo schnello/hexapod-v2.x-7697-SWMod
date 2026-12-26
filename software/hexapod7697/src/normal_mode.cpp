@@ -22,10 +22,11 @@ static const float kStickDeadzone = 0.08f;
 static const float kReverseSteerThreshold = 0.15f;
 
 //
-// UI layout (3 x 5 grid, portrait)
+// UI layout (6 x 6 grid, portrait)
 //
 //   RotateX   RotateY    RotateZ
-//   Twist     Seitwärts
+//   Twist     Seitwärts  Ablegen / Auf
+//   Tiefer         |     Höher
 //   +-----------------------------+
 //   |          Joystick           |
 //   |   up/down: forward/back     |
@@ -36,10 +37,21 @@ static const float kReverseSteerThreshold = 0.15f;
 static LRemoteJoyStick stick;
 static LRemoteSwitch switchSideways;
 
-static Button buttonRotateX(hexapod::MOVEMENT_ROTATEX, "RotateX", 0, 0, 1, 1, RC_YELLOW);
-static Button buttonRotateY(hexapod::MOVEMENT_ROTATEY, "RotateY", 1, 0, 1, 1, RC_YELLOW);
-static Button buttonRotateZ(hexapod::MOVEMENT_ROTATEZ, "RotateZ", 2, 0, 1, 1, RC_YELLOW);
-static Button buttonTwist(hexapod::MOVEMENT_TWIST, "Twist", 0, 1, 1, 1, RC_YELLOW);
+static Button buttonRotateX(hexapod::MOVEMENT_ROTATEX, "RotateX", 0, 0, 2, 1, RC_YELLOW);
+static Button buttonRotateY(hexapod::MOVEMENT_ROTATEY, "RotateY", 2, 0, 2, 1, RC_YELLOW);
+static Button buttonRotateZ(hexapod::MOVEMENT_ROTATEZ, "RotateZ", 4, 0, 2, 1, RC_YELLOW);
+static Button buttonTwist(hexapod::MOVEMENT_TWIST, "Twist", 0, 1, 2, 1, RC_YELLOW);
+
+// lie down and switch the servos off, press again to stand up
+static const int kIdRest = hexapod::MOVEMENT_TOTAL;   // not a movement
+static Button buttonRest(kIdRest, "Ablegen / Auf", 4, 1, 2, 1, RC_ORANGE);
+static bool _restPressed = false;
+
+// body height, moves while the button is held
+static const int kIdLower = kIdRest + 1;
+static const int kIdHigher = kIdRest + 2;
+static Button buttonLower(kIdLower, "Tiefer", 0, 2, 3, 1, RC_BLUE);
+static Button buttonHigher(kIdHigher, "Höher", 3, 2, 3, 1, RC_BLUE);
 
 static ButtonGroup btnGroup;
 
@@ -55,26 +67,26 @@ static uint32_t _lastUpdate = 0;
 void normal_setup(void) {
   LRemote.setName("Hexapod");
   LRemote.setOrientation(RC_PORTRAIT);
-  LRemote.setGrid(3, 5);
+  LRemote.setGrid(6, 6);
 
   switchSideways.setText("Seitwärts");
-  switchSideways.setPos(1, 1);
-  switchSideways.setSize(1, 1);
+  switchSideways.setPos(2, 1);
+  switchSideways.setSize(2, 1);
   switchSideways.setColor(RC_BLUE);
   LRemote.addControl(switchSideways);
 
-  stick.setPos(0, 2);
-  stick.setSize(3, 3);
+  stick.setPos(0, 3);
+  stick.setSize(6, 3);
   stick.setColor(RC_GREEN);
   LRemote.addControl(stick);
 
   LRemote_addControls({
     &buttonRotateX, &buttonRotateY, &buttonRotateZ,
-    &buttonTwist
+    &buttonTwist, &buttonRest, &buttonLower, &buttonHigher
   });
   btnGroup.addControls({
     &buttonRotateX, &buttonRotateY, &buttonRotateZ,
-    &buttonTwist
+    &buttonTwist, &buttonRest, &buttonLower, &buttonHigher
   });
 
   LRemote.begin();
@@ -82,6 +94,7 @@ void normal_setup(void) {
 
 static void resetControls() {
   btnGroup.reset();
+  _restPressed = false;
   _stickX = 0;
   _stickY = 0;
   _sideways = false;  // the app shows the switch "off" after reconnecting
@@ -154,6 +167,7 @@ void normal_loop(void) {
 
   auto mode = hexapod::MOVEMENT_STANDBY;
   hexapod::WalkCommand walk;
+  int height = 0;
 
   if (connected) {
     if (!_wasConnected) {
@@ -164,6 +178,14 @@ void normal_loop(void) {
     readControls();
 
     auto flag = btnGroup.getPressFlag();
+
+    const bool rest = flag & (1<<kIdRest);
+    if (rest && !_restPressed)
+      hexapod::Hexapod.toggleRest();
+    _restPressed = rest;
+
+    height = ((flag & (1<<kIdHigher)) ? 1 : 0) - ((flag & (1<<kIdLower)) ? 1 : 0);
+
     for (auto m = hexapod::MOVEMENT_STANDBY; m < hexapod::MOVEMENT_TOTAL; m++) {
       if (flag & (1<<m)) {
         mode = m;
@@ -188,6 +210,7 @@ void normal_loop(void) {
     elapsed = 1;      // 0 would mean "one full step" in Movement::next()
   _lastUpdate = t0;
 
+  hexapod::Hexapod.moveHeight(height);
   hexapod::Hexapod.process(mode, walk, elapsed);
 
   auto spent = millis() - t0;
