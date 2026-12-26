@@ -8,10 +8,16 @@ An hexapod requires 18 of them.
 >    The dimension of 3d printed part is highly depended on servo's dimension.<br>
 >    Modification is required if you want to use other alternative servo. 
 
->    TowerPro MG92B can be found on Ebay seller [servohorns959](https://www.ebay.com/usr/servohorns959), which is listed on TowerPro official website ([Link] (http://www.towerpro.com.tw/about-us-2/)). <br>I also got mime servo from him.
+>    TowerPro MG92B can be found on Ebay seller [servohorns959](https://www.ebay.com/usr/servohorns959), which is listed on TowerPro official website ([Link](http://www.towerpro.com.tw/about-us-2/)). <br>I also got my servos from him.
 
+
+> There is also a continuous rotation (360°) version of the MG92B, which cannot be used.
+> Test all servos before you build them in: [test, mount and calibrate](../software/CALIBRATION.md).
 
 ## 3D-Printed Parts
+
+`body_bottom` and `thigh_bottom` have a reinforced version, see [Frame v2](../README.md#frame-v2).
+The tables below still show the old versions.
 
 ### Body x 1
 
@@ -33,7 +39,7 @@ joint_cross | ![joint_cross](files/joint_cross.jpg) | 1 (x6) |
 joint_top | ![joint_top](files/joint_top.jpg) | 2 (x6) |
 joint_bottom | ![joint_bottom](files/joint_bottom.jpg) | 2 (x6) |
 leg_top | ![leg_top](files/leg_top.jpg) | 1 (x6) |
-let_bottom | ![leg_bottom](files/leg_bottom.jpg) | 1 (x6) |
+leg_bottom | ![leg_bottom](files/leg_bottom.jpg) | 1 (x6) |
 foot_top | ![foot_top](files/foot_top.jpg) | 1 (x6) |
 foot_bottom | ![foot_bottom](files/foot_bottom.jpg) | 1 (x6) |
 foot_ground | ![foot_ground](files/foot_ground.jpg) | 1 (x6) |

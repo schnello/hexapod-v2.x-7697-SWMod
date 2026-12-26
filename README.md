@@ -8,7 +8,13 @@ Based on [hexapod-v2-7697 by SmallpTsai](https://github.com/SmallpTsai/hexapod-v
 
 > [!WARNING]
 > **Work in progress.** The robot is being rebuilt with the new frame parts and new servos.
-> The latest firmware changes compile but have not been tested on the robot yet.
+> Calibration and Wi-Fi update work on the real hardware. Standing up, lying down, walking and the body height
+> adjustment have only been tested in a simulation on a PC so far, not with six legs on the ground.
+
+> [!CAUTION]
+> **Build and use at your own risk**, without warranty or liability. The legs move by themselves after power on, and
+> LiPo batteries can burn. Read the [disclaimer and safety notes](DISCLAIMER.md) first
+> ([deutsche Fassung](DISCLAIMER.md#haftungsausschluss)).
 
 ## Frame v2
 
@@ -17,7 +23,7 @@ Two printed parts have been redesigned. They replace the old versions; all other
 | | Part | Print | Replaces | Changes |
 |---|---|---|---|---|
 | <img src="mechanism/files/body_bottom_v2.png" width="300" alt="Body bottom v2"> | [`body_bottom_v2.stl`](mechanism/body_bottom_v2.stl) | 1x | `body_bottom.stl` | Sloped ribs support the posts of all six leg mounts, the four corners are filled in, every leg mount has a through-hole, and one end has two loops instead of one |
-| <img src="mechanism/files/thigh_bottom_v2.png" width="220" alt="Thigh bottom v2"> | [`thight_bottom_v2.stl`](mechanism/thight_bottom_v2.stl) | 6x | `thigh_bottom.stl` | Full-height end block instead of a wedge, with a vertical through-hole |
+| <img src="mechanism/files/thigh_bottom_v2.png" width="220" alt="Thigh bottom v2"> | [`thigh_bottom_v2.stl`](mechanism/thigh_bottom_v2.stl) | 6x | `thigh_bottom.stl` | Full-height end block instead of a wedge, with a vertical through-hole; rounded grooves in the side walls |
 
 The outer dimensions are unchanged: 75.7 x 127.0 x 9.0 mm (body) and 33.8 x 20.0 x 16.0 mm (thigh).
 
@@ -30,14 +36,18 @@ versions of these two parts.
   More stick means faster.
 * **Real-time gait**: wave gait when slow (5 legs on the ground), tetrapod gait when faster (4 legs).
   A tripod gait (3 legs) is available but switched off to protect the servos.
-* **Slow stand-up** after power on.
+* **Slow stand-up** after power on from a stretched pose, **lie down** by button with the servos switched off.
+* **Body height** adjustable from the remote, 10 mm down to 25 mm up, also while walking.
+* **Gentle on the servos**: at least 4 legs on the ground, limited joint speed, no pulses near the end of the servo range.
 * **Stops on connection loss** and does not walk on after reconnecting.
-* **Calibration mode** for offset and scale of each servo.
+* **Calibration mode** for offset and scale of each servo, with slow moves.
+* **Servo test firmware** for checking new servos before they are built in.
+* **Update over Wi-Fi** in your own network, or by USB.
 * **No external libraries**: the PCA9685 servo driver is built in.
 
-<img src="software/files/remote_ui.png" width="260" alt="Web remote with pose buttons, sideways switch and joystick">
+<img src="software/files/remote_ui.png" width="260" alt="Web remote with pose buttons, sideways switch, body height buttons and joystick">
 
-The web remote (demo view).
+The web remote (demo view). Seitwärts = sideways, Ablegen / Auf = lie down / get up, Tiefer / Höher = lower / higher.
 
 Dimensions, speeds and gait limits are set in
 [`config.h`](software/hexapod7697/src/hexapod/config.h).
@@ -57,20 +67,26 @@ Dimensions, speeds and gait limits are set in
 1. **Print** the parts from [`mechanism/`](mechanism/), using the two v2 files above.
 2. **Build the electronics** as described in [`electronics/`](electronics/).
 3. **Flash the firmware**: see [Build and upload](software/README.md#build-and-upload).
-4. **Calibrate the servos**: press the USR button while the LED is lit after power on (2 s), not
-   before. See [Calibration](software/README.md#setting-calibration-mode-ui).
+4. **Test, mount and calibrate the servos**: follow the [step by step guide](software/CALIBRATION.md).
+   Build one leg first and check it.
 5. **Connect**: open the [web remote](https://schnello.github.io/hexapod-v2.x-7697-SWMod/remote/), tap
    "Verbinden" and select "Hexapod". Use Chrome or Edge, or the Bluefy app on iPhone and iPad.
 
 After replacing a servo, reset its calibration first: the stored values belong to the old servo.
 
+> [!IMPORTANT]
+> **Updating a robot with an older firmware:** 0° is now 1500 µs for all servos. The stored calibration is deleted once
+> at the first start, and the servo arms have to be mounted again. See the [guide](software/CALIBRATION.md).
+
 ## Documentation
 
 * [Mechanism](mechanism/): printed parts, screws, assembly
 * [Electronics](electronics/): schematics, boards, servo connections
-* [Software](software/): firmware, controls, gait, calibration, path tool
+* [Software](software/): firmware, controls, gait, updates, path tool
+* [Calibration](software/CALIBRATION.md): test, mount and calibrate the servos step by step
 * [Web remote](docs/remote/): supported browsers, safety functions
+* [Disclaimer](DISCLAIMER.md): liability and safety notes (English and German)
 
 ## License
 
-[GPL v3](LICENSE)
+[GPL v3](LICENSE), without any warranty. See also the [disclaimer](DISCLAIMER.md).

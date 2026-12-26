@@ -107,6 +107,8 @@
     <button class="big" id="btnScan">Verbinden</button>
     <div id="msg"></div>
     <p style="margin-top:22px"><button class="small" id="btnDemo">Demo-Ansicht ohne Roboter</button></p>
+    <p style="font-size:12px">Nutzung auf eigene Gefahr. <a style="color:inherit" target="_blank" rel="noopener"
+       href="https://github.com/schnello/hexapod-v2.x-7697-SWMod/blob/master/DISCLAIMER.md#haftungsausschluss">Haftungsausschluss und Sicherheitshinweise</a></p>
   </section>
   <div id="grid"></div>
 </main>
@@ -436,13 +438,16 @@ function buildJoystick(el, c) {
 }
 
 // ---------- demo layout (mirrors software/hexapod7697/src/normal_mode.cpp)
-const DEMO = { name: 'Hexapod (Demo)', version: 4, cols: 3, rows: 5, controls: [
-  { type: 4, color: 3, x: 1, y: 1, w: 1, h: 1, text: 'Seitwärts' },
-  { type: 6, color: 4, x: 0, y: 2, w: 3, h: 3, text: '' },
-  { type: 2, color: 2, x: 0, y: 0, w: 1, h: 1, text: 'RotateX' },
-  { type: 2, color: 2, x: 1, y: 0, w: 1, h: 1, text: 'RotateY' },
-  { type: 2, color: 2, x: 2, y: 0, w: 1, h: 1, text: 'RotateZ' },
-  { type: 2, color: 2, x: 0, y: 1, w: 1, h: 1, text: 'Twist' },
+const DEMO = { name: 'Hexapod (Demo)', version: 4, cols: 6, rows: 6, controls: [
+  { type: 4, color: 3, x: 2, y: 1, w: 2, h: 1, text: 'Seitwärts' },
+  { type: 6, color: 4, x: 0, y: 3, w: 6, h: 3, text: '' },
+  { type: 2, color: 2, x: 0, y: 0, w: 2, h: 1, text: 'RotateX' },
+  { type: 2, color: 2, x: 2, y: 0, w: 2, h: 1, text: 'RotateY' },
+  { type: 2, color: 2, x: 4, y: 0, w: 2, h: 1, text: 'RotateZ' },
+  { type: 2, color: 2, x: 0, y: 1, w: 2, h: 1, text: 'Twist' },
+  { type: 2, color: 1, x: 4, y: 1, w: 2, h: 1, text: 'Ablegen / Auf' },
+  { type: 2, color: 3, x: 0, y: 2, w: 3, h: 1, text: 'Tiefer' },
+  { type: 2, color: 3, x: 3, y: 2, w: 3, h: 1, text: 'Höher' },
 ].map((c, i) => ({ ...c, index: i })) };
 
 // ---------- wire up

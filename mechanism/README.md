@@ -1,5 +1,7 @@
 # Mechanism
 
+> Build and use at your own risk: see the [disclaimer and safety notes](../DISCLAIMER.md).
+
 ![Body](files/mech_body.png)
 
 ## Bill of Materials
@@ -16,6 +18,9 @@ Leg assembly instruction video https://youtu.be/oaAE5fC09KQ is also available.
 <a href='https://youtu.be/oaAE5fC09KQ'><img src='http://img.youtube.com/vi/oaAE5fC09KQ/mqdefault.jpg'/></a>
 
 > Note. Total 6 Legs are required.
+
+Mount the servo arms only when the servos are driven to 0°, see
+[test, mount and calibrate](../software/CALIBRATION.md). Finish one leg first and check it, then build the other five.
 
 ## Body Assemble
 

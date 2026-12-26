@@ -15,7 +15,7 @@ joint_cross | ![joint_cross](files/joint_cross.jpg) | 1 |
 joint_top | ![joint_top](files/joint_top.jpg) | 2 |
 joint_bottom | ![joint_bottom](files/joint_bottom.jpg) | 2 |
 leg_top | ![leg_top](files/leg_top.jpg) | 1 |
-let_bottom | ![leg_bottom](files/leg_bottom.jpg) | 1 |
+leg_bottom | ![leg_bottom](files/leg_bottom.jpg) | 1 |
 foot_top | ![foot_top](files/foot_top.jpg) | 1 |
 foot_bottom | ![foot_bottom](files/foot_bottom.jpg) | 1 |
 foot_ground | ![foot_ground](files/foot_ground.jpg) | 1 |
@@ -44,11 +44,14 @@ Then attach `joint_top` and `joint_bottom` altogether
 
 ![LegAssemble4](files/mech_leg_4.jpg)
 
-Grab `foot_top`, `foot_bottom` and `foot_ground` (and `foot_top`) and assemble them.
+Grab `foot_top`, `foot_bottom` and `foot_ground` (and `foot_tip`) and assemble them.
 
 ## Finish!
 
 ![LegAssemble5](files/mech_leg_5.jpg)
+
+Before you build the other five, mount the servo arms at 0° and calibrate this leg:
+[test, mount and calibrate](../software/CALIBRATION.md).
 
 Great, you got 1 leg done, 5 more to go :)
 

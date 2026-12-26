@@ -1,5 +1,8 @@
 # Electronics
 
+> Build and use at your own risk. LiPo batteries and wrong voltages can cause fire: see the
+> [disclaimer and safety notes](../DISCLAIMER.md).
+
 ## Connection Diagram
 
 ![connections](files/connections.jpg)
@@ -18,8 +21,8 @@ sub | ![sub](files/sub_pcb_s.jpg) | 2 | there is a difference (SJ1) between<br>t
 Name | Thumbnail | Required | Note |
 -------- | --------- | -------- | ---- | 
 [Linkit 7697](https://labs.mediatek.com/zh-tw/platform/linkit-7697) | <img width=200 src='https://labs.mediatek.com/images/img_hdk_7697.png'/> | 1 |
-[mini360 DC-DC](https://www.aliexpress.com/w/wholesale-mini360-dc-dc.html) Buck voltage regulator | ![](files/mini360.png) | 7 | adjust to 5V
-[PCA9685](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf) (TSSOP28)| ![](files/pca9685.png) | 2 | TSSOP28 |
+[mini360 DC-DC](https://www.aliexpress.com/w/wholesale-mini360-dc-dc.html) Buck voltage regulator | ![](files/mini360.png) | 7 | adjust to 5V before connecting anything, see [Power](#power)
+[PCA9685](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf) (TSSOP28)| ![](files/pca9865.png) | 2 | TSSOP28 |
 Resistor: 220 ohm (0805) | | 18 | SMD |
 Resistor: 10K ohm (0805) | | 12 | SMD |
 Resistor: 470 ohm (0805) | | 1 | SMD |
@@ -81,9 +84,9 @@ They also provide instructions of generating necessary Gerber files at http://su
 
 ### Sub (x2)
 
-`sub.brd`/`usb.sch`
+`sub.brd`/`sub.sch`
 
-> There is 1 difference between left and right PCB. The SJ1 of right PCB is left open, but `SJ1` of left PCB should be **closed**. (This is i2c address setting of PCB9865)
+> There is 1 difference between left and right PCB. The SJ1 of right PCB is left open, but `SJ1` of left PCB should be **closed**. (This is i2c address setting of PCA9685: right 0x40, left 0x41)
 
 ##### Schematic
 
@@ -99,6 +102,18 @@ They also provide instructions of generating necessary Gerber files at http://su
 ##### PCB
 
 ![sub_pcb](files/sub_pcb_l.jpg)
+
+## Power
+
+* The seventh converter on the main PCB supplies the LinkIt 7697 and the logic of the PCA9685 through the jumper
+  **JP9**. Adjust it to 5.0 V and check it at JP9 before you plug in the LinkIt.
+* **Remove JP9 when the LinkIt is connected by USB**, otherwise the USB port and the converter are connected to each other.
+* The six other converters supply one leg each. The manufacturer specifies 5.0 to 6.6 V for the
+  [MG92B](https://www.towerpro.com.tw/product/mg92b/), so 5 V is the lower end. About 5.5 V without load were measured
+  on the servo supply of this robot. The LinkIt must not get more than 5 V.
+* Plug and unplug servos only with the power off.
+* The outputs of the PCA9685 are always enabled in hardware (/OE is pulled to GND). Only the firmware can switch the
+  servos off, which it does after "Ablegen / Auf" (lie down).
 
 ## Servo Connection
 

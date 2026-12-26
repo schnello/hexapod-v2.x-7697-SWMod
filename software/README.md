@@ -1,24 +1,32 @@
 # Software
 
-Software contain 2 parts, one is software of running on Linkt 7697 (an arduino C++ program), another is path generation (a python program).
+* `hexapod7697`: the firmware for the LinkIt 7697 (Arduino, C++)
+* `pathTool`: a Python program that generates the tables for the pose buttons
+* `tools/make_ota.py`: packs a compiled firmware for the update over Wi-Fi
 
-* hexapod7697: an arduino program running on Linkit 7697
-* pathTool: a python program that generate 3D points header, included by `hexapod7697`
+[Build and upload](#build-and-upload) · [Update over Wi-Fi](#update-over-wi-fi) · [Start up](#start-up) ·
+[Remote control](#remote-control) · [Gait](#gait) · [Setting mode](#setting-calibration-mode-ui) ·
+[Calibration step by step](CALIBRATION.md) · [Changes](#changes-in-this-fork)
+
+> Use at your own risk, without warranty: see the [disclaimer and safety notes](../DISCLAIMER.md).
 
 ## hexapod7697
 
 Files/Folder | Description |
 ------------ | ----------- |
 src/normal_mode | joystick control (walking) and pose buttons |
-src/setting_mode | provide calirbration functions, to make sure servo is correctly aligned. |
+src/setting_mode | calibration, servo test, start of the Wi-Fi update |
+src/wifi_update | update over Wi-Fi, Wi-Fi settings by the serial port |
 src/linkit_control/ | UI control helper |
-src/hexapod | hexapod class |
+src/hexapod | hexapod class: standing up, walking, poses, body height, calibration data |
 src/hexapod/gait | real-time insect-like gait for joystick walking |
+src/hexapod/posture | standing up and lying down, servos off while lying |
 src/hexapod/movement | plays the predefined movements of `movement_table.h` (poses) |
 src/hexapod/config.h | dimensions, timing and all gait limits |
-src/hexapod/hal | Hardware Abatraction Layer to running on Linkit 7697 (incl. PCA9685 driver) |
+src/hexapod/servo | angle to pulse width, limits of each joint |
+src/hexapod/hal | hardware abstraction layer (PCA9685 driver) |
 
-> Note hexapod7697 use c++11 and STL, you may encounter problem if want to port it on pure Arduino platform.
+> The firmware uses C++11 and the STL. This can be a problem when porting it to a small Arduino.
 
 ### Build and upload
 
@@ -41,12 +49,54 @@ arduino-cli upload  --fqbn LinkIt:linkit_rtos:linkit_7697 -p COM3 software/hexap
 > The LinkIt core needs `arduino:arm-none-eabi-gcc 4.8.3-2014q1`; pass its path explicitly:
 > `--build-property "runtime.tools.arm-none-eabi-gcc.path=<Arduino15>/packages/arduino/tools/arm-none-eabi-gcc/4.8.3-2014q1"`
 
+### Servo test firmware
+
+For testing new servos before they are mounted. Set `SERVO_TEST_ONLY` to `1` in `src/hexapod/config.h`
+(or build with `--build-property "build.extra_flags=-DSERVO_TEST_ONLY=1"`) and upload.
+
+* Starts directly in the setting mode UI, without the USR button. Device name: `Hexapod (T)`.
+* Only a few test buttons, for `front right` / `thigh`: `-90°` (2400 us), `0°` (1500 us), `+85°` (650 us),
+  steps of 1° (10 us, 500 to 2500 us) and `WLAN-Update`. Only for loose servos without arm.
+* The calibration in the flash is not used; there is no `Save` and no `Reset all`.
+  Only an outdated calibration is deleted once, see `kCalibrationVersion`.
+* It never walks. All 18 channels are driven to 0° at start, so connect only the servo to be tested.
+
+Upload the normal firmware (`SERVO_TEST_ONLY 0`) afterwards.
+
+### Update over Wi-Fi
+
+The first firmware with this function has to be uploaded by USB. After that:
+
+1. Once, by USB: start the setting mode (or the servo test firmware), open the serial monitor (115200 baud,
+   line ending "Newline") and enter `ssid <name>`, `pass <password>` and `url http://<ip>:8080/hexapod-ota.bin`.
+   `show` prints the settings without the password. They are stored in the flash of the board only.
+2. Pack the compiled firmware: `python3 software/tools/make_ota.py <firmware>.bin hexapod-ota.bin`
+3. Serve it in the local network: `python3 -m http.server 8080` in the folder of `hexapod-ota.bin`.
+4. Hold `WLAN-Update` in the setting mode for 2 s. The board restarts, downloads and restarts again.
+   Keep the power on. The label above the buttons shows the firmware version (`FIRMWARE_VERSION`).
+
+If Wi-Fi or the download fails, the LED blinks fast for 3 s and the old firmware starts. The boot loader checks
+the package (SHA-1) before it overwrites anything. The download is plain HTTP without a signature: use it only in
+your own network. A firmware that does not start can only be replaced by USB.
+
+### Calibration after a servo change
+
+`kCalibrationVersion` in `src/hexapod/config.h` is stored together with the calibration. If it differs, the old
+calibration is set to 0 once at the next start; the old values are printed on the serial port.
+
 ### Start up
 
 1. After power on the LED lights for 2 s. Press the USR button now to enter the setting mode (see below).
-2. Normal mode: the legs move to a low sitting pose, then the body rises slowly and smoothly to
-   standby height (about 2.5 s, see `kStandUp...` in `config.h`).
-3. Bluetooth is ready, connect with the remote (device name `Hexapod`).
+2. Normal mode: the legs stretch out one after the other while the body lies on the ground. This first move is
+   fast, because the servos do not report their position: keep about 25 cm around the center free.
+   Then the feet move inward in the air, push the body up and step to the standby position in pairs
+   (about 11 s, see `src/hexapod/posture.h` and `kRest...` / `kStandUpDuration` in `config.h`).
+3. Bluetooth is ready while the hexapod stands up, connect with the remote (device name `Hexapod`).
+
+![Lying pose](files/start_pose.png)
+
+Before switching off press **Ablegen / Auf** (lie down): the hexapod lies down the same way backward and switches
+the servos off. The legs are then already in the start pose for the next power on.
 
 ### Remote control
 
@@ -57,7 +107,8 @@ The LRemote app is no longer available for current phones. Use the browser based
 
 ```
  RotateX   RotateY    RotateZ
- Twist     Seitwärts
+ Twist     Seitwärts  Ablegen / Auf
+ Tiefer          |    Höher
 +------------------------------+
 |           Joystick           |
 +------------------------------+
@@ -73,7 +124,14 @@ The LRemote app is no longer available for current phones. Use the browser based
 * **Releasing the stick**: the hexapod slows down and puts all feet back to the standby position.
 * **RotateX/Y/Z, Twist**: play the predefined movements while held. If the hexapod is walking,
   it first puts its feet down.
-* **Connection lost**: the hexapod stops and returns to the standby position.
+* **Ablegen / Auf**: lie down with stretched legs and switch the servos off, press again to stand up.
+  A press during the move turns it around. If the hexapod is walking, it stops first.
+  While it lies, stick and poses have no effect.
+* **Tiefer / Höher** (lower / higher): moves the body slowly while held, 10 mm down to 25 mm up from the standby
+  height, also while walking. The feet stay where they are. Away from the standby height the steps get shorter and
+  walking slower (about 45 mm/s at the bottom, 50 mm/s at the top). Poses and lying down go back to the standby
+  height first; after a pose it stays there.
+* **Connection lost**: the hexapod stops and returns to the standby position (if it lies, it stays there).
   Buttons and stick are reset, so it does not walk on after reconnecting.
 
 #### Gait
@@ -87,40 +145,45 @@ The gait is computed in real time (`src/hexapod/gait.cpp`) and changes with the 
 | fast (off by default) | tripod gait – front and rear leg of one side with the middle leg of the other side | 3 |
 
 * The tripod gait is switched off (`kGaitTripod`) to protect the servos: with 3 legs on the ground the
-  middle leg carries about 59 % of the weight. At least 4 legs stand on the ground, top speed is 200 mm/s.
+  middle leg carries about 59 % of the weight. At least 4 legs stand on the ground, top speed is 80 mm/s.
 * The slower the gait, the longer each leg stands, so the load is spread over more legs.
 * A leg only lifts when its neighbors (same side and opposite leg) stand on the ground.
 * When the gait changes, the new gait continues from where the legs are.
 * Stance feet follow the exact rotation around the turning center: curves without slipping feet.
 * The body never moves faster than the legs can step (also while speeding up), so the feet do not slip.
 * Step length and lift height are limited so every joint stays within its range
-  (computed with the leg kinematics and joint limits of `pathTool`).
+  (computed with the leg kinematics and joint limits, also depending on the body height).
 * Speed changes are ramped, swings start and end without horizontal speed and set the foot down vertically.
 
 Main settings in `src/hexapod/config.h`:
 
 Setting | Default | Meaning
 ------- | ------- | -------
-kGaitTripod | false | allow the fast tripod gait (then use kGaitMaxSpeed 350, kGaitMaxTurn 1.6)
-kGaitMaxSpeed | 200 mm/s | speed at full stick
-kGaitMaxTurn | 1.2 rad/s | turn rate at full stick (~70 °/s)
-kGaitHalfStrideMax | 40 mm | longest step: foot offset from its standby position
+kGaitTripod | false | allow the fast tripod gait (doubles the possible top speed, raise kGaitMaxSpeed and kGaitMaxTurn, too)
+kGaitMaxSpeed | 80 mm/s | speed at full stick (at most kGaitHalfStrideMax / kGaitSwingTimeMin without tripod)
+kGaitMaxTurn | 0.48 rad/s | turn rate at full stick (~28 °/s)
+kGaitHalfStrideMax | 40 mm | longest step at standby height: foot offset from its standby position
 kGaitLift | 25 mm | foot lift (lower when the foot is close to the body)
-kGaitSwingTimeMin | 0.2 s | fastest swing of a leg (servo speed)
-kGaitAccel / kGaitTurnAccel | 800 mm/s² / 5 rad/s² | speed ramps
-kStandUpLower / kStandUpDuration | 28 mm / 2000 ms | stand up after power on
-
-The old button layout (Forward/Backward/Turn/Shift with speed slider) looked like this:
-
-![normal](files/normal_mode.jpg)
+kGaitSwingTimeMin | 0.5 s | fastest swing of a leg (servo speed)
+kGaitAccel / kGaitTurnAccel | 320 mm/s² / 2 rad/s² | speed ramps
+kHeightMin / kHeightMax | -10 / 25 mm | range of the body height (table `kReach` in `gait.cpp` belongs to it)
+kHeightSpeed | 15 mm/s | speed of the body height adjustment
+kStandUpDuration | 3000 ms | time for lifting the body when standing up
+kRestPullDuration | 2500 ms | time for moving the feet inward (or outward when lying down) in the air
+kRestStepDuration | 1500 ms | time for the step of each leg pair to the standby position
+kRestReach / kRestZ | 155 mm / -12 mm | stretched pose: foot tip from joint 1, height relative to the joints
+kRestFootReach | 115 mm | where the feet are put down before the body is lifted
+kCalibrationSpeed | 30 °/s | speed of the servos in the setting mode
 
 #### Setting (Calibration) Mode UI
 
 ![setting](files/setting_mode.png)
 
-During Linkit 7697 boot up, quick press the user button. The remote shows the device `Hexapod (S)` with above UI.
+Press the USR button within 2 s after power on, while the LED is lit. The remote then shows the device `Hexapod (S)`
+with this layout.
 
-It is used to adjust the settings of each servo, make sure they align to center:
+It adjusts each servo so that the joint is straight at 0°. The complete procedure from the loose servo to the first
+start is described in [CALIBRATION.md](CALIBRATION.md). In short:
 
 1. Select leg and joint (`body`, `thigh`, `foot`).
 2. Press `0°` and adjust `Servo offset` until the joint is straight. Check `-45°` / `+45°` and adjust
@@ -129,19 +192,32 @@ It is used to adjust the settings of each servo, make sure they align to center:
 
 After replacing a servo, reset its offset and scale to 0 first: the stored values belong to the old servo.
 
+* **-5° / +5°**: moves the selected joint in steps of 5° from its current test angle: `thigh` and `foot`
+  -90° to +90° (600 to 2400 us), `body` -45° to +45°. The label above shows angle and pulse width.
+  Stop and go back with `0°` as soon as the servo hums.
+  Walking and poses keep the normal limits (body ±45°, thigh -45° to +75°, foot ±60°).
+* All moves in this mode are slow (30 °/s, `kCalibrationSpeed`), 45° take 1.5 s. Only the first move to 0° after
+  power on is at full speed, because the servos do not report their position. The label shows the end of the move.
 * **Reset all (hold 2s)**: sets offset and scale of all 18 servos to 0 and writes this to the flash.
   The old values are printed on the serial port (115200 baud) before.
-* **Stretch +5°** (joint `foot` only): moves the foot joint beyond the normal range, first to 60°, then in
-  steps of 5° up to 90° (leg straight, 2300 us). The label above shows angle and pulse width.
-  Stop and go back with `0°` as soon as the servo hums: it has reached its end stop.
-  Walking and poses keep the normal limit of 60°.
+* **WLAN-Update (hold 2s)**: see [Update over Wi-Fi](#update-over-wi-fi). Press `Save` before, unsaved values are lost.
+* `0°` is 1500 us for all 18 servos. In older versions it was 1550 us for the thigh and 1400 us for body and foot:
+  after updating a robot that was assembled with an older version, mount the servo arms again and recalibrate.
+* The tested MG92B have no end stop. At 520 us they jump the long way round, at 2500 us they still hold. The
+  firmware never gets there, but a servo that was turned beyond this range by hand while switched off also takes the
+  long way at power on. Mount the arms at `0°` as exactly as possible, so that the leg cannot leave the range.
 
-> Note. Dont press user button when power on, but just after power on.
+> Do not hold the USR button while switching on, press it right after the LED lights up.
 
 ### Changes in this fork
 
 * Joystick control with real-time insect-like gait (wave / tetrapod, optional tripod), curves, sideways walking
-* Slow stand up after power on
+* Slow stand up after power on from a stretched pose, lie down with servos off by button
+* Body height adjustable from the remote, also while walking
+* Walking slowed down to 80 mm/s, so that the joints do not have to move faster than the servos can
+* 0° is the same pulse (1500 us) for all servos; pulse limits keep away from the point where the servos jump
+* Setting mode: slow moves, 5° steps up to ±90°, display of angle, pulse width and firmware version, reset of all values
+* Servo test firmware, update over Wi-Fi
 * Hexapod stops on connection loss, no walking on with stale button states after reconnecting;
   in setting mode a held button no longer keeps changing the calibration after a connection loss
 * Servo angle limit of the thigh joint fixed (was clamped to ±60° instead of -45°..75°)

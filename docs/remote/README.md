@@ -7,7 +7,8 @@ Like the original app, it loads the layout (buttons, switches, sliders, joystick
 from the robot.
 
 With the current firmware, normal mode shows a **joystick** (forward/backward, steering), the
-**"Seitwärts"** (sideways) switch and the pose buttons (RotateX/Y/Z, Twist) –
+**"Seitwärts"** (sideways) switch, the pose buttons (RotateX/Y/Z, Twist), **"Ablegen / Auf"** (lie down / get up)
+and **"Tiefer" / "Höher"** (body lower / higher) –
 see [software/README.md](../../software/README.md#normal-mode-ui) for how to control the hexapod.
 
 ## Usage
@@ -33,6 +34,11 @@ The button **"Demo-Ansicht ohne Roboter"** (demo view without robot) shows the l
 sending anything.
 
 ## Safety while driving
+
+> Use at your own risk: see the [disclaimer and safety notes](../../DISCLAIMER.md).
+
+* The legs move by themselves after power on, even without a connection.
+* The connection has no password: anyone nearby can connect while nobody else is connected.
 
 * When a finger is lifted, the gesture is cancelled, the app is switched or the screen is locked,
   a "button up" is sent immediately for every pressed button, so the robot stops.
