@@ -49,7 +49,8 @@ namespace hexapod {
         // test servo setting: calibrationProcess() moves the servo slowly to
         // this angle, returns the pulse at the end of the move (us)
         int calibrationTest(int legIndex, int partIndex, float angle);
-        void calibrationProcess(int elapsed);
+        // speed: degree/s, returns true while a servo is still moving
+        bool calibrationProcess(int elapsed, float speed);
         void calibrationReset(); // set all servos to neutral (0) and write to flash
 
     private:

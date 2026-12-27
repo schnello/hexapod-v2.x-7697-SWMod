@@ -164,6 +164,10 @@ static void test_current(void) {
 
 static unsigned long _last_move = 0;
 
+// after power on: wait in the start pose, then move slowly to 0 degree
+static bool _starting = true;
+static unsigned long _start_time = 0;
+
 void setting_setup(void) {
 
   digitalWrite(LED_BUILTIN, HIGH);
@@ -330,9 +334,16 @@ void setting_setup(void) {
 
   for(auto i=0;i<6;i++) {
     for(auto j=0;j<3;j++) {
+#if !SERVO_TEST_ONLY
+      // the first call sets the angle at once, the second one only the target
+      // (the test angle, 0 degree) for setting_loop()
+      hexapod::Hexapod.calibrationTest(i, j, kStartPose[j]);
+#endif
       hexapod::Hexapod.calibrationTest(i, j, _test_angle[i*3+j]);
     }
+    delay(hexapod::config::kRestLegDelay);    // peak current
   }
+  _start_time = millis();
 
   LRemote.begin();
   _last_move = millis();
@@ -357,7 +368,10 @@ void setting_loop(void) {
   delay(15);
 
   const unsigned long now = millis();
-  hexapod::Hexapod.calibrationProcess(now - _last_move);
+  if (!_starting)
+    hexapod::Hexapod.calibrationProcess(now - _last_move, hexapod::config::kCalibrationSpeed);
+  else if (now - _start_time >= (unsigned long)hexapod::config::kCalibrationStartWait)
+    _starting = hexapod::Hexapod.calibrationProcess(now - _last_move, hexapod::config::kCalibrationStartSpeed);
   _last_move = now;
 
   // Process the incoming BLE write request

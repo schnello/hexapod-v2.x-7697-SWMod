@@ -132,7 +132,7 @@ The LRemote app is no longer available for current phones. Use the browser based
   While it lies, stick and poses have no effect.
 * **Tiefer / Höher** (lower / higher): moves the body slowly while held, 10 mm down to 25 mm up from the standby
   height, also while walking. The feet stay where they are. Away from the standby height the steps get shorter and
-  walking slower (about 45 mm/s at the bottom, 50 mm/s at the top). Poses and lying down go back to the standby
+  walking slower (about 55 mm/s at the bottom, 60 mm/s at the top). Poses and lying down go back to the standby
   height first; after a pose it stays there.
 * **Angriff** (attack): the body moves 40 mm back, both front legs rise and strike forward twice, then the hexapod
   returns to standby (6.4 s, `src/hexapod/gesture.cpp`). Once per press; walking stops first, the body goes to the
@@ -152,7 +152,7 @@ The gait is computed in real time (`src/hexapod/gait.cpp`) and changes with the 
 | fast (off by default) | tripod gait – front and rear leg of one side with the middle leg of the other side | 3 |
 
 * The tripod gait is switched off (`kGaitTripod`) to protect the servos: with 3 legs on the ground the
-  middle leg carries about 59 % of the weight. At least 4 legs stand on the ground, top speed is 80 mm/s.
+  middle leg carries about 59 % of the weight. At least 4 legs stand on the ground, top speed is 100 mm/s.
 * The slower the gait, the longer each leg stands, so the load is spread over more legs.
 * A leg only lifts when its neighbors (same side and opposite leg) stand on the ground.
 * When the gait changes, the new gait continues from where the legs are.
@@ -167,11 +167,11 @@ Main settings in `src/hexapod/config.h`:
 Setting | Default | Meaning
 ------- | ------- | -------
 kGaitTripod | false | allow the fast tripod gait (doubles the possible top speed, raise kGaitMaxSpeed and kGaitMaxTurn, too)
-kGaitMaxSpeed | 80 mm/s | speed at full stick (at most kGaitHalfStrideMax / kGaitSwingTimeMin without tripod)
-kGaitMaxTurn | 0.48 rad/s | turn rate at full stick (~28 °/s)
+kGaitMaxSpeed | 100 mm/s | speed at full stick (at most kGaitHalfStrideMax / kGaitSwingTimeMin without tripod)
+kGaitMaxTurn | 0.6 rad/s | turn rate at full stick (~34 °/s)
 kGaitHalfStrideMax | 40 mm | longest step at standby height: foot offset from its standby position
 kGaitLift | 25 mm | foot lift (lower when the foot is close to the body)
-kGaitSwingTimeMin | 0.5 s | fastest swing of a leg (servo speed)
+kGaitSwingTimeMin | 0.4 s | fastest swing of a leg (servo speed)
 kGaitAccel / kGaitTurnAccel | 320 mm/s² / 2 rad/s² | speed ramps
 kHeightMin / kHeightMax | -10 / 25 mm | range of the body height (table `kReach` in `gait.cpp` belongs to it)
 kHeightSpeed | 15 mm/s | speed of the body height adjustment
@@ -182,6 +182,7 @@ kRestStepDuration | 1500 ms | time for the step of each leg pair to the standby 
 kRestReach / kRestZ | 155 mm / -12 mm | stretched pose: foot tip from joint 1, height relative to the joints
 kRestFootReach | 115 mm | where the feet are put down before the body is lifted
 kCalibrationSpeed | 90 °/s | speed of the servos in the setting mode
+kCalibrationStartSpeed | 30 °/s | setting mode: speed from the start pose to 0° after power on
 
 #### Setting (Calibration) Mode UI
 
@@ -204,8 +205,11 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
   -90° to +90° (600 to 2400 us), `body` -45° to +45°. The label above shows angle and pulse width.
   Stop and go back with `0°` as soon as the servo hums.
   Walking and poses keep the normal limits (body ±45°, thigh -45° to +75°, foot ±60°).
-* All moves in this mode are at reduced speed (90 °/s, `kCalibrationSpeed`), 45° take 0.5 s. Only the first move to 0° after
-  power on is at full speed, because the servos do not report their position. The label shows the end of the move.
+* All moves in this mode are at reduced speed (90 °/s, `kCalibrationSpeed`), 45° take 0.5 s. The label shows the end of the move.
+* **After power on** the legs are assumed to be in the start pose of the normal mode (lying, stretched). They hold it
+  for 1 s and then move slowly to 0° (30 °/s, `kCalibrationStartSpeed`, about 2 s). The servos do not report their
+  position: legs that are somewhere else first jump to the start pose at full speed. So lie down with
+  **Ablegen / Auf** before restarting into the setting mode, and support the body.
 * **Alle Beine: Normallage / 0°**: moves all legs to the pose in which the normal mode starts after power on
   (body 0°, thigh +15°, foot +59°, see [Start up](#start-up)). Pressed again, all joints go back to the calibration
   pose (0°). Support the body before: at 0° the feet push down, and all 18 servos move at the same time.
@@ -227,7 +231,7 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
 * Slow stand up after power on from a stretched pose, lie down with servos off by button
 * Body height adjustable from the remote, also while walking
 * Attack gesture with the front legs
-* Walking slowed down to 80 mm/s, so that the joints do not have to move faster than the servos can
+* Walking slowed down to 100 mm/s, so that the joints do not have to move faster than the servos can
 * 0° is the same pulse (1500 us) for all servos; pulse limits keep away from the point where the servos jump
 * Setting mode: slow moves, 5° steps up to ±90°, display of angle, pulse width and firmware version, reset of all values
 * Servo test firmware, update over Wi-Fi

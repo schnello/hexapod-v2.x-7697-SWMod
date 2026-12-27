@@ -28,7 +28,7 @@ There is also a continuous rotation (360°) version of the MG92B. It cannot be u
 
 1. Upload the normal firmware (`SERVO_TEST_ONLY 0`).
 2. Enter the setting mode: switch on and press the USR button **after** the LED lights up, within 2 s.
-   All connected servos go to 0° at once.
+   All connected servos go to the start pose at once and then slowly to 0°. Wait until they stand still (about 4 s).
 3. Connect to `Hexapod (S)`. Put every arm on so that the leg is as close as possible to this position:
 
 ![Calibration position](files/calibration_position.png)

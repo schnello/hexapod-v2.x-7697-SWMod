@@ -9,9 +9,9 @@
 
 // shown in the setting mode, change it for every release (max. 15 bytes)
 #if SERVO_TEST_ONLY
-#define FIRMWARE_VERSION "TEST 26-12-27d"
+#define FIRMWARE_VERSION "TEST 26-12-27f"
 #else
-#define FIRMWARE_VERSION "FW 2026-12-27d"
+#define FIRMWARE_VERSION "FW 2026-12-27f"
 #endif
 
 namespace hexapod { 
@@ -38,10 +38,14 @@ namespace hexapod {
         const int movementInterval = 5;
         const int movementSwitchDuration = 150;
 
-        // Setting mode: speed of a servo on the way to its test angle. Only the
-        // first move after power on is at full speed: the servo does not report
-        // where it is.
+        // Setting mode: speed of a servo on the way to its test angle.
+        // At power on the legs are assumed to be in the start pose of the normal
+        // mode. They are sent there first (at full speed if they are somewhere
+        // else, the servos do not report their position), then they move slowly
+        // to 0 degree.
         const float kCalibrationSpeed = 90.0;     // degree/s
+        const float kCalibrationStartSpeed = 30.0;    // degree/s, from the start pose to 0 degree
+        const int kCalibrationStartWait = 1000;   // ms in the start pose
         const int kCalibrationMaxStep = 100;      // ms, longest time step (a blocked loop must not cause a jump)
 
         // Lying and standing up, see posture.h
@@ -84,7 +88,7 @@ namespace hexapod {
         const float kGaitHalfStrideMax = 40.0;    // mm, foot offset from neutral at touchdown
         const float kGaitReachMax = 48.0;         // mm, safety clamp for feet on the ground
         const float kGaitLift = 25.0;             // mm, nominal foot lift during swing
-        const float kGaitSwingTimeMin = 0.50;     // s, fastest swing of a leg (servo speed: with 0.2 s the
+        const float kGaitSwingTimeMin = 0.40;     // s, fastest swing of a leg (servo speed: with 0.2 s the
                                                   // joints would need up to 1000 degree/s)
         // Tripod gait (3 legs on the ground) is off: there the middle leg
         // carries ~59 % of the weight, its thigh servo is at ~76 % of stall
@@ -93,8 +97,8 @@ namespace hexapod {
         // change kGaitMaxSpeed, kGaitMaxTurn and kGaitSwingTimeMin together.
         // Top speed with tripod: twice as much.
         const bool kGaitTripod = false;
-        const float kGaitMaxSpeed = 80.0;         // mm/s at full stick (forward / sideways)
-        const float kGaitMaxTurn = 0.48;          // rad/s at full stick (~28 deg/s)
+        const float kGaitMaxSpeed = 100.0;        // mm/s at full stick (forward / sideways)
+        const float kGaitMaxTurn = 0.60;          // rad/s at full stick (~34 deg/s)
         const float kGaitAccel = 320.0;           // mm/s^2, speed ramp
         const float kGaitTurnAccel = 2.0;         // rad/s^2, turn rate ramp
     }

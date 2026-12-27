@@ -234,10 +234,11 @@ namespace hexapod {
         return servo->pulseFor(angle, true);
     }
 
-    void HexapodClass::calibrationProcess(int elapsed) {
+    bool HexapodClass::calibrationProcess(int elapsed, float speed) {
         if (elapsed > config::kCalibrationMaxStep)
             elapsed = config::kCalibrationMaxStep;
-        const float step = config::kCalibrationSpeed * elapsed / 1000;
+        const float step = speed * elapsed / 1000;
+        bool moving = false;
 
         for(int i=0;i<6;i++) {
             for(int j=0;j<3;j++) {
@@ -246,6 +247,7 @@ namespace hexapod {
                 const float angle = servo->getAngle();
                 if (servo->getPulse() == 0 || angle == target)
                     continue;
+                moving = true;
                 if (target > angle + step)
                     servo->setAngle(angle + step, true);
                 else if (target < angle - step)
@@ -254,6 +256,7 @@ namespace hexapod {
                     servo->setAngle(target, true);
             }
         }
+        return moving;
     }
 
     void HexapodClass::calibrationReset() {
