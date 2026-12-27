@@ -47,13 +47,44 @@ Build **one leg completely** first and check it before you go on with the other 
 
 1. Select leg and joint, press `0°`.
 2. Correct the rest with `Servo offset`. One step is 1 µs, about 0.1°.
-3. Press `-45°` and `+45°`. If the joint does not turn equally far to both sides, adjust `Servo scale`.
+3. Press `-45°` and `+45°` and measure the angles, see [Offset or scale?](#offset-or-scale) below.
 4. Do this for all three joints, then press **Save**. Without it the values are lost at power off.
 5. Switch off and on again (USR button) and check that the values are still there.
-6. Write the values down. You need them again after `Reset all`.
+6. Take a screenshot of the overview at the bottom (offsets of all 18 servos, body / thigh / foot of each leg).
+   You need the values again after `Reset all`. The overview also shows values that are not saved yet, so take it
+   after the restart. A `*` means that a scale of this leg is not 1.00: write that value down, too.
 
 An offset of some tens of steps is to be expected. Above about 80 steps moving the arm by one tooth may be better.
-As an example, the first leg of this robot has: body 0, thigh -53, foot -42.
+As an example, the offsets of this robot (scale 1.00 everywhere):
+
+| Leg | body | thigh | foot |
+|---|---|---|---|
+| front right | 0 | -72 | -42 |
+| right | 0 | 54 | -19 |
+| rear right | 0 | 79 | -90 |
+| rear left | 0 | 6 | 19 |
+| left | -58 | -27 | -67 |
+| front left | -40 | 41 | 48 |
+
+While walking, the pulses are limited (body 900 to 2100 µs, thigh 650 to 2100 µs, foot 800 to 2200 µs). The full
+range of the joint stays available with offsets of ±150 (body), -100 to +150 (thigh) and ±100 (foot).
+
+The values belong to the joint **and** its servo: after swapping or replacing a servo, set the offset again.
+
+### Offset or scale?
+
+* **Servo offset** shifts the zero: the joint is not straight at `0°`, or it turns too far to one side and not far
+  enough to the other.
+* **Servo scale** changes the size of the movement: `0°` is right, but the joint turns too far (press `-`) or not far
+  enough (press `+`) to **both** sides. One step is 1 %, at 45° about half a degree.
+
+Set the offset first. The scale can usually stay at 1.00, a difference of 1 to 2° hardly matters for walking.
+
+### A joint swings back and forth
+
+One body joint of this robot (front left) kept swinging while the leg was in the air and was quiet with the foot on
+the ground. A first replacement servo did not help, swapping the body servo with the foot servo of the same leg did.
+The cause was not found. Set the offsets of both joints again after such a swap.
 
 ## 4. First start
 

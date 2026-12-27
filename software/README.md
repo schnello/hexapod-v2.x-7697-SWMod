@@ -211,7 +211,8 @@ start is described in [CALIBRATION.md](CALIBRATION.md). In short:
 
 1. Select leg and joint (`body`, `thigh`, `foot`).
 2. Press `0°` and adjust `Servo offset` until the joint is straight. Check `-45°` / `+45°` and adjust
-   `Servo scale` if the joint does not turn equally far to both sides.
+   `Servo scale` only if the joint turns too far or not far enough to both sides
+   ([offset or scale?](CALIBRATION.md#offset-or-scale)).
 3. Press `Save` to store all values in the flash.
 
 After replacing a servo, reset its offset and scale to 0 first: the stored values belong to the old servo.
@@ -229,6 +230,9 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
   (body 0°, thigh +15°, foot +59°, see [Start up](#start-up)). Pressed again, all joints go back to the calibration
   pose (0°). Support the body before: at 0° the feet push down, and all 18 servos move at the same time.
   Offsets are not changed.
+* **Overview of all offsets** at the bottom: body / thigh / foot of each leg, arranged like the legs seen from above,
+  front at the top. `*` means that a scale of this leg is not 1.0. It shows the values as used now, also before `Save`.
+  A screenshot is a backup of the calibration.
 * **Reset all (hold 2s)**: sets offset and scale of all 18 servos to 0 and writes this to the flash.
   The old values are printed on the serial port (115200 baud) before.
 * **WLAN-Update (hold 2s)**: see [Update over Wi-Fi](#update-over-wi-fi). Press `Save` before, unsaved values are lost.
@@ -248,7 +252,9 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
 * Attack gesture with the front legs
 * Walking slowed down to 100 mm/s, so that the joints do not have to move faster than the servos can
 * 0° is the same pulse (1500 us) for all servos; pulse limits keep away from the point where the servos jump
-* Setting mode: slow moves, 5° steps up to ±90°, display of angle, pulse width and firmware version, reset of all values
+* Setting mode: slow moves, 5° steps up to ±90°, display of angle, pulse width and firmware version, reset of all values,
+  overview of all 18 offsets
+* Walking backward turns in the same direction as walking forward (no mirrored steering)
 * Servo test firmware, update over Wi-Fi
 * Hexapod stops on connection loss, no walking on with stale button states after reconnecting;
   in setting mode a held button no longer keeps changing the calibration after a connection loss

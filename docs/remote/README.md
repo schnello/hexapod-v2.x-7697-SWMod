@@ -7,9 +7,11 @@ Like the original app, it loads the layout (buttons, switches, sliders, joystick
 from the robot.
 
 With the current firmware, normal mode shows a **joystick** (forward/backward, steering), the
-**"Seitwärts"** (sideways) switch, the pose buttons (RotateX/Y/Z, Twist), **"Ablegen / Auf"** (lie down / get up)
+**"Seitwärts"** (sideways) switch, the pose buttons (RotateX/Y/Z, Twist), **"Ablegen / Auf"** (lie down / get up),
 **"Tiefer" / "Höher"** (body lower / higher), **"Angriff"** (attack gesture) and **"WLAN-Update"** –
 see [software/README.md](../../software/README.md#normal-mode-ui) for how to control the hexapod.
+Calibration mode shows the settings of the selected servo and an overview of all 18 offsets, see
+[software/CALIBRATION.md](../../software/CALIBRATION.md).
 
 ## Usage
 

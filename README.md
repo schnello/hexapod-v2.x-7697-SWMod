@@ -40,14 +40,15 @@ versions of these two parts.
 * **Body height** adjustable from the remote, 10 mm down to 25 mm up, also while walking.
 * **Gentle on the servos**: at least 4 legs on the ground, limited joint speed, no pulses near the end of the servo range.
 * **Stops on connection loss** and does not walk on after reconnecting.
-* **Calibration mode** for offset and scale of each servo, with slow moves.
+* **Calibration mode** for offset and scale of each servo, with slow moves and an overview of all offsets.
 * **Servo test firmware** for checking new servos before they are built in.
 * **Update over Wi-Fi** in your own network, or by USB.
 * **No external libraries**: the PCA9685 servo driver is built in.
 
 <img src="software/files/remote_ui.png" width="260" alt="Web remote with pose buttons, sideways switch, body height buttons and joystick">
 
-The web remote (demo view). Seitwärts = sideways, Ablegen / Auf = lie down / get up, Tiefer / Höher = lower / higher.
+The web remote (demo view). Seitwärts = sideways, Ablegen / Auf = lie down / get up, Tiefer / Höher = lower / higher,
+Angriff = attack gesture, WLAN-Update = update over Wi-Fi.
 
 Dimensions, speeds and gait limits are set in
 [`config.h`](software/hexapod7697/src/hexapod/config.h).
