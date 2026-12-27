@@ -12,7 +12,7 @@
 #include "wifi_update.h"
 
 #define WIDTH 9
-#define HEIGHT 20
+#define HEIGHT 24
 #define L_W WIDTH
 #define L_H 1
 #define B_W 2
@@ -100,6 +100,21 @@ static const int kIdStartPose = 102;
 static const int kStartPose[3] = {0, 15, 59};     // body, thigh, foot
 static Button buttonStartPose(kIdStartPose, "Alle Beine: Normallage / 0°", 0, L_Y(6), WIDTH, B_H, RC_GREEN);
 
+// Overview of all offsets (body / thigh / foot), arranged like the legs seen
+// from above, front at the top. For a screenshot as a backup.
+static Label labelAll("Offsets: links | body / thigh / foot | rechts", 0, 20, WIDTH, 1);
+static Label labelFront("vorne", 3, 21, 3, 1);
+static Label labelMiddle("Mitte", 3, 22, 3, 1);
+static Label labelRear("hinten", 3, 23, 3, 1);
+static Label labelOffsets[6] = {    // same order as _leg_table
+  {"", 6, 21, 3, 1, RC_PINK},
+  {"", 6, 22, 3, 1, RC_PINK},
+  {"", 6, 23, 3, 1, RC_PINK},
+  {"", 0, 23, 3, 1, RC_PINK},
+  {"", 0, 22, 3, 1, RC_PINK},
+  {"", 0, 21, 3, 1, RC_PINK},
+};
+
 #if SERVO_TEST_ONLY
 // The test firmware has only these buttons, for front right / thigh.
 // The steps of 10 us are for finding the pulse where a servo jumps back.
@@ -142,11 +157,32 @@ static int _cur_offset = 0;
 static int _cur_scale = 0;
 static int _test_angle[3*6] = {0};
 
+// Offsets of one leg as used now (also if not saved yet), e.g. "0/-53/-42".
+// A "*" at the end: at least one scale of this leg is not 1.0.
+// Not longer than 15 bytes, see updateText().
+static void update_offsets(int leg) {
+  String text;
+  bool scaled = false;
+  for (int joint = 0; joint < 3; joint++) {
+    int offset, scale;
+    hexapod::Hexapod.calibrationGet(leg, joint, offset, scale);
+    if (joint > 0)
+      text += "/";
+    text += String(offset);
+    scaled = scaled || scale != 0;
+  }
+  if (scaled)
+    text += "*";
+  if (text != labelOffsets[leg].m_text)
+    labelOffsets[leg].updateText(text);
+}
+
 void update_text(void) {
   text1.updateText(_leg_table[_cur_leg]);
   text2.updateText(_joint_table[_cur_joint]);
   text3.updateText(String(_cur_offset));
   text4.updateText(String(1+0.01*_cur_scale));
+  update_offsets(_cur_leg);
 }
 
 // move the selected joint slowly to its test angle (done by setting_loop)
@@ -199,7 +235,10 @@ void setting_setup(void) {
     &label5, &button5l, &button5c, &button5r, &button5d, &button5u, // row5
     &buttonSave, &buttonReset,              // row6
     &label6, &buttonUpdate,                 // row6
-    &buttonStartPose                        // row7
+    &buttonStartPose,                       // row7
+    &labelAll, &labelFront, &labelMiddle, &labelRear,   // row8
+    &labelOffsets[0], &labelOffsets[1], &labelOffsets[2],
+    &labelOffsets[3], &labelOffsets[4], &labelOffsets[5]
   });
 #endif
 
@@ -260,6 +299,10 @@ void setting_setup(void) {
         return;
       hexapod::Hexapod.calibrationReset();
       hexapod::Hexapod.calibrationGet(_cur_leg, _cur_joint, _cur_offset, _cur_scale);
+      for (int i = 0; i < 6; i++) {
+        update_offsets(i);
+        delay(20);    // one notification after the other
+      }
       break;
     case 8:
       // restarts the board if Wi-Fi is configured, see wifi_update.h
@@ -331,6 +374,8 @@ void setting_setup(void) {
   // 
   hexapod::Hexapod.calibrationGet(_cur_leg, _cur_joint, _cur_offset, _cur_scale);
   update_text();
+  for (int i = 0; i < 6; i++)
+    update_offsets(i);
 
   for(auto i=0;i<6;i++) {
     for(auto j=0;j<3;j++) {
