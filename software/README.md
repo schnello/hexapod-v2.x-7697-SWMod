@@ -38,6 +38,21 @@ Requirements:
   current versions of the Adafruit PWM Servo Driver library depend on *Adafruit BusIO*,
   which does not compile for the LinkIt 7697.
 
+Install the board package (once). MediaTek's own package index (`download.labs.mediatek.com`) is offline, so this
+repository contains a copy, [`package_mtk_linkit_7697_index.json`](package_mtk_linkit_7697_index.json). It is reduced to
+version 0.10.21, and the missing checksums are added (`arduino-cli` refuses to install without them). The packages
+themselves are still downloaded from MediaTek's GitHub releases and from arduino.cc.
+
+* Arduino IDE: add this URL in *File > Preferences > Additional boards manager URLs*, then install **LinkIt 7697** in the
+  boards manager:
+  `https://raw.githubusercontent.com/schnello/hexapod-v2.x-7697-SWMod/master/software/package_mtk_linkit_7697_index.json`
+* `arduino-cli` (tested with 1.3.1 on Windows):
+
+```
+arduino-cli core update-index --additional-urls https://raw.githubusercontent.com/schnello/hexapod-v2.x-7697-SWMod/master/software/package_mtk_linkit_7697_index.json
+arduino-cli core install LinkIt:linkit_rtos@0.10.21 --additional-urls https://raw.githubusercontent.com/schnello/hexapod-v2.x-7697-SWMod/master/software/package_mtk_linkit_7697_index.json
+```
+
 Upload in the Arduino IDE as usual, or with `arduino-cli`:
 
 ```
