@@ -136,8 +136,8 @@ The LRemote app is no longer available for current phones. Use the browser based
 
 * **up / down**: walk forward / backward, more stick = faster
   (first longer steps, then faster steps, then the next faster gait)
-* **left / right**: steer like a car – combined with up/down the hexapod walks curves,
-  without up/down it turns on the spot. Walking backward, steering is mirrored like a car in reverse.
+* **left / right**: turn – combined with up/down the hexapod walks curves, without up/down it turns on the spot.
+  Right always turns the front to the right, also when walking backward (the rear then moves to the left).
 * **Seitwärts** switch on: left / right walks sideways instead of steering.
 * **Releasing the stick**: the hexapod slows down and puts all feet back to the standby position.
 * **RotateX/Y/Z, Twist**: play the predefined movements while held. If the hexapod is walking,

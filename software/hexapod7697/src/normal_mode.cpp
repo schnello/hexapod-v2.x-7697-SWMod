@@ -19,8 +19,6 @@ static const int kMaxElapsed = 50;
 
 // Stick: values below this (in %) are ignored, avoids creeping
 static const float kStickDeadzone = 0.08f;
-// Stick backward beyond this: steering is mirrored like a car in reverse
-static const float kReverseSteerThreshold = 0.15f;
 
 //
 // UI layout (6 x 7 grid, portrait)
@@ -195,10 +193,10 @@ static float shapeAxis(int raw) {
 }
 
 //
-// Stick like a car: up/down = speed forward/backward, left/right = steer.
-// Steering without speed turns on the spot. When driving backward the
-// steering is mirrored like a car in reverse (stick back-right: the rear
-// moves to the right).
+// Up/down = speed forward/backward, left/right = turn. Stick right always
+// turns the front to the right: forward, backward and on the spot. So the
+// turning direction never changes while walking (stick back-right: the rear
+// moves to the left).
 // With "Seitwärts" switched on, left/right walks sideways instead.
 //
 static hexapod::WalkCommand stickToCommand() {
@@ -212,7 +210,7 @@ static hexapod::WalkCommand stickToCommand() {
   }
   else {
     // stick right = turn right = clockwise = negative turn
-    cmd.turn = (y < -kReverseSteerThreshold) ? x : -x;
+    cmd.turn = -x;
   }
   return cmd;
 }

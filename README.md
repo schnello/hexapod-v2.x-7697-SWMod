@@ -32,7 +32,7 @@ versions of these two parts.
 
 ## Firmware
 
-* **Joystick control**: forward and backward, curves like a car, turning on the spot, walking sideways.
+* **Joystick control**: forward and backward, curves, turning on the spot, walking sideways.
   More stick means faster.
 * **Real-time gait**: wave gait when slow (5 legs on the ground), tetrapod gait when faster (4 legs).
   A tripod gait (3 legs) is available but switched off to protect the servos.
