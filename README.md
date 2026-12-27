@@ -70,6 +70,12 @@ Dimensions, speeds and gait limits are set in
 > servos from a trustworthy seller: cheap clones cause nothing but trouble.
 > See the [parts list](mechanism/BOM.md#servo---mg92b) for the type used here.
 
+> [!NOTE]
+> **The LinkIt 7697 is hard to get** (as of December 2026): it is out of stock at the usual shops, only remaining
+> stock is left, for example on eBay. The last board package is from 2018. Make sure you can get a board before you
+> buy the other parts. The firmware does not run on other boards without porting. The board package can still be
+> installed, see [Build and upload](software/README.md#build-and-upload).
+
 ## Getting started
 
 1. **Print** the parts from [`mechanism/`](mechanism/), with the original or the reinforced v2 version of the two parts above.
