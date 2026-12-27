@@ -438,7 +438,7 @@ function buildJoystick(el, c) {
 }
 
 // ---------- demo layout (mirrors software/hexapod7697/src/normal_mode.cpp)
-const DEMO = { name: 'Hexapod (Demo)', version: 4, cols: 6, rows: 6, controls: [
+const DEMO = { name: 'Hexapod (Demo)', version: 4, cols: 6, rows: 7, controls: [
   { type: 4, color: 3, x: 2, y: 1, w: 2, h: 1, text: 'Seitwärts' },
   { type: 6, color: 4, x: 0, y: 3, w: 6, h: 3, text: '' },
   { type: 2, color: 2, x: 0, y: 0, w: 2, h: 1, text: 'RotateX' },
@@ -446,8 +446,11 @@ const DEMO = { name: 'Hexapod (Demo)', version: 4, cols: 6, rows: 6, controls: [
   { type: 2, color: 2, x: 4, y: 0, w: 2, h: 1, text: 'RotateZ' },
   { type: 2, color: 2, x: 0, y: 1, w: 2, h: 1, text: 'Twist' },
   { type: 2, color: 1, x: 4, y: 1, w: 2, h: 1, text: 'Ablegen / Auf' },
-  { type: 2, color: 3, x: 0, y: 2, w: 3, h: 1, text: 'Tiefer' },
-  { type: 2, color: 3, x: 3, y: 2, w: 3, h: 1, text: 'Höher' },
+  { type: 2, color: 3, x: 0, y: 2, w: 2, h: 1, text: 'Tiefer' },
+  { type: 2, color: 3, x: 4, y: 2, w: 2, h: 1, text: 'Höher' },
+  { type: 2, color: 1, x: 2, y: 2, w: 2, h: 1, text: 'Angriff' },
+  { type: 1, color: 6, x: 0, y: 6, w: 3, h: 1, text: 'FW (Demo)' },
+  { type: 2, color: 3, x: 3, y: 6, w: 3, h: 1, text: 'WLAN-Update (2s)' },
 ].map((c, i) => ({ ...c, index: i })) };
 
 // ---------- wire up

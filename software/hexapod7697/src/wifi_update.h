@@ -3,8 +3,8 @@
 //
 // Firmware update over Wi-Fi.
 //
-// Wi-Fi is never used together with Bluetooth: the button in the setting
-// mode only stores a request and restarts. The next start then connects to
+// Wi-Fi is never used together with Bluetooth: the button in the remote
+// (normal and setting mode) only stores a request and restarts. The next start then connects to
 // Wi-Fi, downloads the update package and restarts again; the boot loader
 // checks the package and installs it.
 //
@@ -18,6 +18,9 @@
 
 // call at the start of setup(), after LFlash.begin(): does the update if one was requested
 void wifi_update_boot(void);
+
+// true if ssid and url are stored
+bool wifi_update_configured(void);
 
 // store the request and restart; returns false if ssid or url is missing
 bool wifi_update_request(void);

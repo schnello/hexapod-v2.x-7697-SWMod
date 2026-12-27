@@ -15,12 +15,13 @@
 Files/Folder | Description |
 ------------ | ----------- |
 src/normal_mode | joystick control (walking) and pose buttons |
-src/setting_mode | calibration, servo test, start of the Wi-Fi update |
-src/wifi_update | update over Wi-Fi, Wi-Fi settings by the serial port |
+src/setting_mode | calibration, servo test |
+src/wifi_update | update over Wi-Fi (started by a button in both modes), Wi-Fi settings by the serial port |
 src/linkit_control/ | UI control helper |
 src/hexapod | hexapod class: standing up, walking, poses, body height, calibration data |
 src/hexapod/gait | real-time insect-like gait for joystick walking |
 src/hexapod/posture | standing up and lying down, servos off while lying |
+src/hexapod/gesture | attack gesture with the front legs |
 src/hexapod/movement | plays the predefined movements of `movement_table.h` (poses) |
 src/hexapod/config.h | dimensions, timing and all gait limits |
 src/hexapod/servo | angle to pulse width, limits of each joint |
@@ -72,7 +73,8 @@ The first firmware with this function has to be uploaded by USB. After that:
    `show` prints the settings without the password. They are stored in the flash of the board only.
 2. Pack the compiled firmware: `python3 software/tools/make_ota.py <firmware>.bin hexapod-ota.bin`
 3. Serve it in the local network: `python3 -m http.server 8080` in the folder of `hexapod-ota.bin`.
-4. Hold `WLAN-Update` in the setting mode for 2 s. The board restarts, downloads and restarts again.
+4. Hold `WLAN-Update` for 2 s, in normal or setting mode. In normal mode the hexapod lies down first
+   ("Ablegen / Auf" cancels it). The board restarts, downloads and restarts again.
    Keep the power on. The label above the buttons shows the firmware version (`FIRMWARE_VERSION`).
 
 If Wi-Fi or the download fails, the LED blinks fast for 3 s and the old firmware starts. The boot loader checks
@@ -108,10 +110,11 @@ The LRemote app is no longer available for current phones. Use the browser based
 ```
  RotateX   RotateY    RotateZ
  Twist     Seitwärts  Ablegen / Auf
- Tiefer          |    Höher
+ Tiefer    Angriff    Höher
 +------------------------------+
 |           Joystick           |
 +------------------------------+
+ Version         | WLAN-Update
 ```
 
 <img src="files/remote_ui.png" width="260" alt="Web remote in normal mode (demo view)">
@@ -131,6 +134,10 @@ The LRemote app is no longer available for current phones. Use the browser based
   height, also while walking. The feet stay where they are. Away from the standby height the steps get shorter and
   walking slower (about 45 mm/s at the bottom, 50 mm/s at the top). Poses and lying down go back to the standby
   height first; after a pose it stays there.
+* **Angriff** (attack): the body moves 40 mm back, both front legs rise and strike forward twice, then the hexapod
+  returns to standby (6.4 s, `src/hexapod/gesture.cpp`). Once per press; walking stops first, the body goes to the
+  standby height. It is always played to the end, also if the connection is lost. Keep about 25 cm in front free.
+* **WLAN-Update**: hold for 2 s, see [Update over Wi-Fi](#update-over-wi-fi).
 * **Connection lost**: the hexapod stops and returns to the standby position (if it lies, it stays there).
   Buttons and stick are reset, so it does not walk on after reconnecting.
 
@@ -168,12 +175,13 @@ kGaitSwingTimeMin | 0.5 s | fastest swing of a leg (servo speed)
 kGaitAccel / kGaitTurnAccel | 320 mm/s² / 2 rad/s² | speed ramps
 kHeightMin / kHeightMax | -10 / 25 mm | range of the body height (table `kReach` in `gait.cpp` belongs to it)
 kHeightSpeed | 15 mm/s | speed of the body height adjustment
+kAttackShift | 40 mm | attack gesture: way of the body to the rear, takes load off the middle legs
 kStandUpDuration | 3000 ms | time for lifting the body when standing up
 kRestPullDuration | 2500 ms | time for moving the feet inward (or outward when lying down) in the air
 kRestStepDuration | 1500 ms | time for the step of each leg pair to the standby position
 kRestReach / kRestZ | 155 mm / -12 mm | stretched pose: foot tip from joint 1, height relative to the joints
 kRestFootReach | 115 mm | where the feet are put down before the body is lifted
-kCalibrationSpeed | 30 °/s | speed of the servos in the setting mode
+kCalibrationSpeed | 90 °/s | speed of the servos in the setting mode
 
 #### Setting (Calibration) Mode UI
 
@@ -196,8 +204,12 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
   -90° to +90° (600 to 2400 us), `body` -45° to +45°. The label above shows angle and pulse width.
   Stop and go back with `0°` as soon as the servo hums.
   Walking and poses keep the normal limits (body ±45°, thigh -45° to +75°, foot ±60°).
-* All moves in this mode are slow (30 °/s, `kCalibrationSpeed`), 45° take 1.5 s. Only the first move to 0° after
+* All moves in this mode are at reduced speed (90 °/s, `kCalibrationSpeed`), 45° take 0.5 s. Only the first move to 0° after
   power on is at full speed, because the servos do not report their position. The label shows the end of the move.
+* **Alle Beine: Normallage / 0°**: moves all legs to the pose in which the normal mode starts after power on
+  (body 0°, thigh +15°, foot +59°, see [Start up](#start-up)). Pressed again, all joints go back to the calibration
+  pose (0°). Support the body before: at 0° the feet push down, and all 18 servos move at the same time.
+  Offsets are not changed.
 * **Reset all (hold 2s)**: sets offset and scale of all 18 servos to 0 and writes this to the flash.
   The old values are printed on the serial port (115200 baud) before.
 * **WLAN-Update (hold 2s)**: see [Update over Wi-Fi](#update-over-wi-fi). Press `Save` before, unsaved values are lost.
@@ -214,6 +226,7 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
 * Joystick control with real-time insect-like gait (wave / tetrapod, optional tripod), curves, sideways walking
 * Slow stand up after power on from a stretched pose, lie down with servos off by button
 * Body height adjustable from the remote, also while walking
+* Attack gesture with the front legs
 * Walking slowed down to 80 mm/s, so that the joints do not have to move faster than the servos can
 * 0° is the same pulse (1500 us) for all servos; pulse limits keep away from the point where the servos jump
 * Setting mode: slow moves, 5° steps up to ±90°, display of angle, pulse width and firmware version, reset of all values

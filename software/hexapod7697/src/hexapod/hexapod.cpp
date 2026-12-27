@@ -49,6 +49,28 @@ namespace hexapod {
             posture_.standUp();
     }
 
+    void HexapodClass::attack() {
+        if (posture_.state() == Posture::STANDING && posture_.wantsUp() && !gesture_.active())
+            attackRequested_ = true;
+    }
+
+    void HexapodClass::moveGesture() {
+        const Point3D shift(0, gesture_.shift(), 0);
+        for (int i = 0; i < 6; i++) {
+            Point3D foot = standbyLocations().get(i);
+            foot += shift;
+            const bool front = i == 0 || i == 5;
+            if (front && gesture_.raised() > 0) {
+                float angles[3];
+                gesture_.frontAngles(i == 0, angles);
+                legs_[i].moveRaised(foot, angles, gesture_.raised());
+            }
+            else {
+                legs_[i].moveTip(foot);
+            }
+        }
+    }
+
     void HexapodClass::movePosture(int elapsed) {
         const bool wasOff = posture_.state() == Posture::OFF;
         posture_.update(elapsed);
@@ -81,7 +103,7 @@ namespace hexapod {
         }
         // lie down: first end walking or a pose in the standby position
         processStanding(MOVEMENT_STANDBY, WalkCommand(), elapsed);
-        if (!walking_ && movement_.settledInStandby() && height_ == 0)
+        if (!walking_ && !gesture_.active() && movement_.settledInStandby() && height_ == 0)
             movePosture(elapsed);
     }
 
@@ -106,12 +128,24 @@ namespace hexapod {
     }
 
     void HexapodClass::processStanding(MovementMode mode, const WalkCommand& walk, int elapsed) {
+        // always played to the end, it ends in the standby position
+        if (gesture_.active()) {
+            gesture_.update(elapsed);
+            moveGesture();
+            return;
+        }
+
+        if (!posture_.wantsUp())
+            attackRequested_ = false;
+        if (attackRequested_)
+            mode = MOVEMENT_STANDBY;
+
         // table movements (poses like rotate / twist) have priority,
         // the stick only walks while no such movement is requested
-        const bool wantWalk = (mode == MOVEMENT_STANDBY) && !walk.isZero();
+        const bool wantWalk = (mode == MOVEMENT_STANDBY) && !walk.isZero() && !attackRequested_;
 
         // the poses are made for the standby height, wait until it is reached
-        updateHeight(mode != MOVEMENT_STANDBY || !posture_.wantsUp(), elapsed);
+        updateHeight(mode != MOVEMENT_STANDBY || attackRequested_ || !posture_.wantsUp(), elapsed);
         if (height_ != 0)
             mode = MOVEMENT_STANDBY;
 
@@ -124,6 +158,12 @@ namespace hexapod {
             if (gait_.idle()) {
                 walking_ = false;
             }
+            return;
+        }
+
+        if (attackRequested_ && mode_ == MOVEMENT_STANDBY && movement_.settledInStandby() && height_ == 0) {
+            attackRequested_ = false;
+            gesture_.start();
             return;
         }
 

@@ -113,8 +113,12 @@ void wifi_update_boot(void) {
   restart();
 }
 
+bool wifi_update_configured(void) {
+  return load(kKeySsid).length() && load(kKeyUrl).length();
+}
+
 bool wifi_update_request(void) {
-  if (!load(kKeySsid).length() || !load(kKeyUrl).length())
+  if (!wifi_update_configured())
     return false;
   if (!save(kKeyRequest, "1"))
     return false;

@@ -9,6 +9,7 @@
 #include "hexapod/debug.h"
 #include "hexapod/config.h"
 #include "hexapod/hexapod.h"
+#include "wifi_update.h"
 
 #define REACT_DELAY hexapod::config::movementInterval
 
@@ -22,17 +23,18 @@ static const float kStickDeadzone = 0.08f;
 static const float kReverseSteerThreshold = 0.15f;
 
 //
-// UI layout (6 x 6 grid, portrait)
+// UI layout (6 x 7 grid, portrait)
 //
 //   RotateX   RotateY    RotateZ
 //   Twist     Seitwärts  Ablegen / Auf
-//   Tiefer         |     Höher
+//   Tiefer    Angriff    Höher
 //   +-----------------------------+
 //   |          Joystick           |
 //   |   up/down: forward/back     |
 //   |   left/right: steer         |
 //   |   (or sideways if switched) |
 //   +-----------------------------+
+//   Version        |     WLAN-Update
 //
 static LRemoteJoyStick stick;
 static LRemoteSwitch switchSideways;
@@ -50,8 +52,26 @@ static bool _restPressed = false;
 // body height, moves while the button is held
 static const int kIdLower = kIdRest + 1;
 static const int kIdHigher = kIdRest + 2;
-static Button buttonLower(kIdLower, "Tiefer", 0, 2, 3, 1, RC_BLUE);
-static Button buttonHigher(kIdHigher, "Höher", 3, 2, 3, 1, RC_BLUE);
+static Button buttonLower(kIdLower, "Tiefer", 0, 2, 2, 1, RC_BLUE);
+static Button buttonHigher(kIdHigher, "Höher", 4, 2, 2, 1, RC_BLUE);
+
+// attack gesture with the front legs, once per press
+static const int kIdAttack = kIdRest + 3;
+static Button buttonAttack(kIdAttack, "Angriff", 2, 2, 2, 1, RC_ORANGE);
+static bool _attackPressed = false;
+
+// Update over Wi-Fi: lies down first. The PCA9685 keeps the servos where they
+// are during the restart, but the new start would throw the standing hexapod.
+static const int kIdUpdate = kIdRest + 4;
+static const uint32_t kUpdateHold = 2000;   // ms
+static Button buttonUpdate(kIdUpdate, "WLAN-Update (2s)", 3, 6, 3, 1, RC_BLUE);
+static Label labelVersion(FIRMWARE_VERSION, 0, 6, 3, 1);
+static bool _updateHeld = false;        // button is down
+static bool _updateHandled = false;     // this press has already been used
+static uint32_t _updateSince = 0;
+static bool _updatePending = false;     // restart as soon as it lies
+
+static_assert(kIdUpdate < 32, "ButtonGroup::getPressFlag() has 32 bits");
 
 static ButtonGroup btnGroup;
 
@@ -67,7 +87,7 @@ static uint32_t _lastUpdate = 0;
 void normal_setup(void) {
   LRemote.setName("Hexapod");
   LRemote.setOrientation(RC_PORTRAIT);
-  LRemote.setGrid(6, 6);
+  LRemote.setGrid(6, 7);
 
   switchSideways.setText("Seitwärts");
   switchSideways.setPos(2, 1);
@@ -82,11 +102,13 @@ void normal_setup(void) {
 
   LRemote_addControls({
     &buttonRotateX, &buttonRotateY, &buttonRotateZ,
-    &buttonTwist, &buttonRest, &buttonLower, &buttonHigher
+    &buttonTwist, &buttonRest, &buttonLower, &buttonHigher,
+    &buttonAttack, &labelVersion, &buttonUpdate
   });
   btnGroup.addControls({
     &buttonRotateX, &buttonRotateY, &buttonRotateZ,
-    &buttonTwist, &buttonRest, &buttonLower, &buttonHigher
+    &buttonTwist, &buttonRest, &buttonLower, &buttonHigher,
+    &buttonAttack, &buttonUpdate
   });
 
   LRemote.begin();
@@ -95,9 +117,51 @@ void normal_setup(void) {
 static void resetControls() {
   btnGroup.reset();
   _restPressed = false;
+  _attackPressed = false;
+  _updateHeld = false;
   _stickX = 0;
   _stickY = 0;
   _sideways = false;  // the app shows the switch "off" after reconnecting
+}
+
+// button held for 2 s: lie down, then restart for the update.
+// Standing up again ("Ablegen / Auf") cancels it.
+static void handleUpdate(bool pressed) {
+  if (!pressed) {
+    _updateHeld = false;
+    return;
+  }
+  if (!_updateHeld) {
+    _updateHeld = true;
+    _updateHandled = false;
+    _updateSince = millis();
+  }
+  if (_updateHandled || millis() - _updateSince < kUpdateHold)
+    return;
+
+  _updateHandled = true;
+  if (!wifi_update_configured()) {
+    labelVersion.updateText("no WLAN config");
+    return;
+  }
+  labelVersion.updateText("Update ...");
+  hexapod::Hexapod.lieDown();
+  _updatePending = true;
+}
+
+// also without connection: the hexapod lies down anyway
+static void processUpdate() {
+  if (!_updatePending)
+    return;
+  if (hexapod::Hexapod.wantsUp()) {
+    _updatePending = false;
+    labelVersion.updateText(FIRMWARE_VERSION);
+  }
+  else if (hexapod::Hexapod.lying()) {
+    _updatePending = false;
+    if (!wifi_update_request())   // restarts
+      labelVersion.updateText("Update failed");
+  }
 }
 
 static void readControls() {
@@ -184,6 +248,13 @@ void normal_loop(void) {
       hexapod::Hexapod.toggleRest();
     _restPressed = rest;
 
+    const bool attack = flag & (1<<kIdAttack);
+    if (attack && !_attackPressed)
+      hexapod::Hexapod.attack();
+    _attackPressed = attack;
+
+    handleUpdate(flag & (1<<kIdUpdate));
+
     height = ((flag & (1<<kIdHigher)) ? 1 : 0) - ((flag & (1<<kIdLower)) ? 1 : 0);
 
     for (auto m = hexapod::MOVEMENT_STANDBY; m < hexapod::MOVEMENT_TOTAL; m++) {
@@ -212,6 +283,7 @@ void normal_loop(void) {
 
   hexapod::Hexapod.moveHeight(height);
   hexapod::Hexapod.process(mode, walk, elapsed);
+  processUpdate();
 
   auto spent = millis() - t0;
 

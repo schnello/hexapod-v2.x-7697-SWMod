@@ -4,6 +4,7 @@
 #include "gait.h"
 #include "leg.h"
 #include "posture.h"
+#include "gesture.h"
 
 namespace hexapod {
 
@@ -26,6 +27,14 @@ namespace hexapod {
         // lie down (legs stretched out, servos off) or stand up again.
         // The move itself is done by process().
         void toggleRest();
+        void lieDown() { posture_.lieDown(); }
+        bool wantsUp() const { return posture_.wantsUp(); }
+        // lying with the servos switched off
+        bool lying() const { return posture_.state() == Posture::OFF && !posture_.wantsUp(); }
+
+        // Attack gesture with the front legs, played once. If the hexapod
+        // walks, it stops first. Ignored while it does not stand.
+        void attack();
 
         // move the body slowly up (1) or down (-1), 0: stop. Standing and
         // walking only. Poses and lying down go back to the standby height first.
@@ -48,6 +57,7 @@ namespace hexapod {
         void calibrationDeleteOld(); // once per kCalibrationVersion
 
         void moveLegs(const Locations& location);
+        void moveGesture();
         void movePosture(int elapsed);
         void updateHeight(bool normal, int elapsed);
         void processStanding(MovementMode mode, const WalkCommand& walk, int elapsed);
@@ -58,6 +68,8 @@ namespace hexapod {
         Leg legs_[6];
         Gait gait_;
         Posture posture_;
+        Gesture gesture_;
+        bool attackRequested_ = false;
         float calibrationTarget_[6][3] = {};
         bool walking_ = false;
         float height_ = 0;

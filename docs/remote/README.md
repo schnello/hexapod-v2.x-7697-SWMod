@@ -8,7 +8,7 @@ from the robot.
 
 With the current firmware, normal mode shows a **joystick** (forward/backward, steering), the
 **"Seitwärts"** (sideways) switch, the pose buttons (RotateX/Y/Z, Twist), **"Ablegen / Auf"** (lie down / get up)
-and **"Tiefer" / "Höher"** (body lower / higher) –
+**"Tiefer" / "Höher"** (body lower / higher), **"Angriff"** (attack gesture) and **"WLAN-Update"** –
 see [software/README.md](../../software/README.md#normal-mode-ui) for how to control the hexapod.
 
 ## Usage

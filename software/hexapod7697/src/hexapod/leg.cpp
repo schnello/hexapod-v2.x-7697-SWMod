@@ -122,6 +122,16 @@ namespace hexapod {
         moveTipLocal(to);
     }
 
+    void Leg::moveRaised(const Point3D& ground, const float angle[3], float part) {
+        Point3D local;
+        float mixed[3];
+        translateToLocal(ground, local);
+        _inverseKinematics(local, mixed);
+        for (int i = 0; i < 3; i++)
+            mixed[i] += (angle[i] - mixed[i]) * part;
+        setJointAngle(mixed);
+    }
+
     void Leg::moveTip(const Point3D& to) {
         if (to == tipPos_)
             return;

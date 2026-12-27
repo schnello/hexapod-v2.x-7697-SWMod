@@ -9,9 +9,9 @@
 
 // shown in the setting mode, change it for every release (max. 15 bytes)
 #if SERVO_TEST_ONLY
-#define FIRMWARE_VERSION "TEST 26-12-26h"
+#define FIRMWARE_VERSION "TEST 26-12-27d"
 #else
-#define FIRMWARE_VERSION "FW 2026-12-26h"
+#define FIRMWARE_VERSION "FW 2026-12-27d"
 #endif
 
 namespace hexapod { 
@@ -41,7 +41,7 @@ namespace hexapod {
         // Setting mode: speed of a servo on the way to its test angle. Only the
         // first move after power on is at full speed: the servo does not report
         // where it is.
-        const float kCalibrationSpeed = 30.0;     // degree/s
+        const float kCalibrationSpeed = 90.0;     // degree/s
         const int kCalibrationMaxStep = 100;      // ms, longest time step (a blocked loop must not cause a jump)
 
         // Lying and standing up, see posture.h
@@ -69,6 +69,10 @@ namespace hexapod {
         const float kHeightMin = -10.0;           // mm, thigh limit when a foot is lifted
         const float kHeightMax = 25.0;            // mm, foot limit when a leg is stretched out
         const float kHeightSpeed = 15.0;          // mm/s
+
+        // Attack gesture, see gesture.h: way of the body to the rear. More takes
+        // load off the middle legs, the limit is the reach of the feet.
+        const float kAttackShift = 40.0;          // mm
 
         // Real-time gait (stick control), see gait.cpp
         //

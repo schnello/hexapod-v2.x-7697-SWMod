@@ -12,7 +12,7 @@
 #include "wifi_update.h"
 
 #define WIDTH 9
-#define HEIGHT 18
+#define HEIGHT 20
 #define L_W WIDTH
 #define L_H 1
 #define B_W 2
@@ -92,6 +92,13 @@ static const int kIdStepDown = 100;
 static const int kIdStepUp = 101;
 static Button button5d(kIdStepDown, "-5°", 5, Bl_Y(4), 2, B_H, RC_ORANGE);
 static Button button5u(kIdStepUp, "+5°", 7, Bl_Y(4), 2, B_H, RC_ORANGE);
+
+// Moves all legs between the pose in which the normal mode starts after
+// power on (stretched, see kRestReach / kRestZ in config.h; rounded to
+// 1 degree) and the calibration pose (all joints 0 degree).
+static const int kIdStartPose = 102;
+static const int kStartPose[3] = {0, 15, 59};     // body, thigh, foot
+static Button buttonStartPose(kIdStartPose, "Alle Beine: Normallage / 0°", 0, L_Y(6), WIDTH, B_H, RC_GREEN);
 
 #if SERVO_TEST_ONLY
 // The test firmware has only these buttons, for front right / thigh.
@@ -187,7 +194,8 @@ void setting_setup(void) {
     &label4, &text4, &button4l, &button4r,  // row4
     &label5, &button5l, &button5c, &button5r, &button5d, &button5u, // row5
     &buttonSave, &buttonReset,              // row6
-    &label6, &buttonUpdate                  // row6
+    &label6, &buttonUpdate,                 // row6
+    &buttonStartPose                        // row7
   });
 #endif
 
@@ -274,13 +282,31 @@ void setting_setup(void) {
   });
 #else
   btnGroupTest.addControls({
-    &button5l, &button5c, &button5r, &button5d, &button5u
+    &button5l, &button5c, &button5r, &button5d, &button5u,
+    &buttonStartPose
   });
 #endif
 
   btnGroupTest.config([](int btn_id, ButtonGroup::mode mode) {
     if (mode != ButtonGroup::mode::DOWN)
       return;
+    if (btn_id == kIdStartPose) {
+      // back to 0 degree only if all joints are in the start pose
+      bool inStartPose = true;
+      for (int k = 0; k < 6*3; k++) {
+        if (_test_angle[k] != kStartPose[k % 3])
+          inStartPose = false;
+      }
+      for (int i = 0; i < 6; i++) {
+        for (int j = 0; j < 3; j++) {
+          const int angle = inStartPose ? 0 : kStartPose[j];
+          _test_angle[i*3+j] = angle;
+          hexapod::Hexapod.calibrationTest(i, j, angle);
+        }
+      }
+      test_current();   // label
+      return;
+    }
     int& angle = _test_angle[_cur_leg*3+_cur_joint];
     if (btn_id == kIdStepDown || btn_id == kIdStepUp) {
       angle += btn_id == kIdStepUp ? kStep : -kStep;

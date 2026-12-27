@@ -26,6 +26,10 @@ namespace hexapod {
         void moveTipLocal(const Point3D& to);
         const Point3D& getTipPositionLocal(void);
 
+        // move from the foot position on the ground (world) to the given joint
+        // angles, part: 0 = on the ground, 1 = at the angles
+        void moveRaised(const Point3D& ground, const float angle[3], float part);
+
         // switch the servos off, the next move is always sent
         void off(void);
 
