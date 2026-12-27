@@ -1,5 +1,6 @@
 #include "gesture.h"
 #include "config.h"
+#include "math_util.h"
 
 using namespace hexapod::config;
 
@@ -29,12 +30,8 @@ namespace hexapod {
         const int kStepCount = sizeof(kSteps) / sizeof(kSteps[0]);
 
         // body (inward to the front), thigh, foot
-        const float kDrawn[3] = { 30, 65, 50 };
-        const float kStruck[3] = { 38, 12, 50 };
-
-        float mix(float a, float b, float u) {
-            return a + (b - a) * u;
-        }
+        const float kDrawn[kJointCount] = { 30, 65, 50 };
+        const float kStruck[kJointCount] = { 38, 12, 50 };
     }
 
     void Gesture::start() {
@@ -62,18 +59,17 @@ namespace hexapod {
 
         const Step& to = kSteps[step_];
         const Step from = step_ ? kSteps[step_ - 1] : Step{ 0, 0, 0, 0 };
-        float u = (float)time_ / to.duration;
-        u = u * u * (3 - 2 * u);    // smooth start and end
+        const float u = smoothstep((float)time_ / to.duration);
         shift_ = kAttackShift * mix(from.shift, to.shift, u);
         raised_ = mix(from.raised, to.raised, u);
         strike_ = mix(from.strike, to.strike, u);
     }
 
-    void Gesture::frontAngles(bool right, float angles[3]) const {
-        for (int j = 0; j < 3; j++)
+    void Gesture::frontAngles(bool right, float angles[kJointCount]) const {
+        for (int j = 0; j < kJointCount; j++)
             angles[j] = mix(kDrawn[j], kStruck[j], strike_);
         if (!right)
-            angles[0] = -angles[0];     // the legs are mirrored
+            angles[JOINT_BODY] = -angles[JOINT_BODY];     // the legs are mirrored
     }
 
 }

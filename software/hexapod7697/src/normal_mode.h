@@ -1,5 +1,4 @@
-
 #pragma once
 
-void normal_setup(void);
-void normal_loop(void);
+void normal_setup();
+void normal_loop();

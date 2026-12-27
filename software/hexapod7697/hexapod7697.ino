@@ -1,6 +1,3 @@
-
-#include <LFlash.h>
-
 #include "src/setting_mode.h"
 #include "src/normal_mode.h"
 #include "src/wifi_update.h"
@@ -8,50 +5,38 @@
 #include "src/hexapod/config.h"
 #include "src/hexapod/debug.h"
 #include "src/hexapod/hexapod.h"
+#include "src/hexapod/hal/storage.h"
 
-//
-//  mode
-//    0:  normal mode
-//    1:  setting mode (for servo calibration)
-//
-static int _mode = 0;
+static const int kUsrButtonPin = 6;
+static const int kBootWait = 2000;    // ms, time to press the USR button
 
-static void log_output(const char* log) {
+// false: normal mode, true: setting mode (for servo calibration)
+static bool settingMode = false;
+
+static void logOutput(const char* log) {
   Serial.println(log);
 }
 
-//
-// wait for N secs, enter setting mode if pressed USR button
-//
-void boot_wait(int wait_for = 2000) {
+// LED on, returns true if the USR button is pressed during this time
+static bool waitForUsrButton() {
+  bool pressed = false;
   digitalWrite(LED_BUILTIN, HIGH);
 
-  pinMode(6, INPUT);
-  while (wait_for > 0) {
-    if (HIGH == digitalRead(6)) {
-      _mode = 1;
-      break;
-    }
-    delay(100);
-    wait_for -= 100;
+  pinMode(kUsrButtonPin, INPUT);
+  for (int t = 0; t < kBootWait && !pressed; t += 100) {
+    pressed = digitalRead(kUsrButtonPin) == HIGH;
+    if (!pressed)
+      delay(100);
   }
 
   digitalWrite(LED_BUILTIN, LOW);
+  return pressed;
 }
 
-//
-//  Do common setup and mode-specific setup
-//
 void setup() {
-  //Initialize serial and wait for port to open:
   Serial.begin(115200);
   Serial.println("Starting... " FIRMWARE_VERSION);
 
-  //
-  // Common setup()
-  //
-
-  // Initialize GPIO
   pinMode(LED_BUILTIN, OUTPUT);
 
   // Workaround for beta PCB
@@ -59,40 +44,32 @@ void setup() {
   pinMode(3, INPUT);
 
   // used by the update and the calibration
-  LFlash.begin();
+  hexapod::hal::storageBegin();
 
   // does not return if a firmware update was requested
   wifi_update_boot();
 
 #if SERVO_TEST_ONLY
-  _mode = 1;
+  settingMode = true;
 #else
-  boot_wait();
+  settingMode = waitForUsrButton();
 #endif
 
-  hexapod::initLogOutput(log_output, millis);
-  hexapod::Hexapod.init(_mode == 1);
+  hexapod::initLogOutput(logOutput, millis);
+  hexapod::Hexapod.init(settingMode);
 
-  //
-  // Mode-specific setup()
-  //
-
-  if (_mode == 0) {
-    normal_setup();
-  }
-  else if (_mode == 1) {
+  if (settingMode)
     setting_setup();
-  }
+  else
+    normal_setup();
 
   Serial.print("Started, mode=");
-  Serial.println(_mode);
+  Serial.println(settingMode ? 1 : 0);
 }
 
 void loop() {
-  if (_mode == 0) {
-    normal_loop();
-  }
-  else if (_mode == 1) {
+  if (settingMode)
     setting_loop();
-  }
+  else
+    normal_loop();
 }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "base.h"
+
 namespace hexapod {
 
     //
@@ -27,7 +29,7 @@ namespace hexapod {
         float raised() const { return raised_; }
 
         // joint angles of a raised front leg (degree), right: front right leg
-        void frontAngles(bool right, float angles[3]) const;
+        void frontAngles(bool right, float angles[kJointCount]) const;
 
     private:
         bool active_ = false;

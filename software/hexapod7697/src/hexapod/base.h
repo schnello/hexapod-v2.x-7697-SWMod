@@ -1,8 +1,25 @@
 #pragma once
 
-#include <stdexcept>
-
 namespace hexapod {
+
+    const int kLegCount = 6;
+    const int kJointCount = 3;
+
+    // clockwise seen from above
+    enum LegIndex {
+        LEG_FRONT_RIGHT = 0,
+        LEG_RIGHT,
+        LEG_REAR_RIGHT,
+        LEG_REAR_LEFT,
+        LEG_LEFT,
+        LEG_FRONT_LEFT
+    };
+
+    enum JointIndex {
+        JOINT_BODY = 0,
+        JOINT_THIGH,
+        JOINT_FOOT
+    };
 
     class Point3D {
     public:
@@ -18,11 +35,11 @@ namespace hexapod {
 
     inline Point3D operator-(const Point3D &lhs, const Point3D &rhs) {
         return Point3D(lhs.x_ - rhs.x_, lhs.y_ - rhs.y_, lhs.z_ - rhs.z_);
-    };
+    }
 
     inline Point3D operator*(const Point3D &lhs, const float& b) {
         return Point3D(lhs.x_ * b, lhs.y_ * b, lhs.z_ * b);
-    };
+    }
 
     inline Point3D& operator +=(Point3D& a, const Point3D& b) {
         a.x_ += b.x_;
@@ -65,11 +82,11 @@ namespace hexapod {
         }
 
         Locations& operator +=(const Locations& b) {
-            for(auto i=0;i<6;i++)
+            for (int i = 0; i < kLegCount; i++)
                 points_[i] += b.points_[i];
             return *this;
         }
     private:
-        Point3D points_[6];
+        Point3D points_[kLegCount];
     };
 }

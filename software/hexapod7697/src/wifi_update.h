@@ -4,9 +4,9 @@
 // Firmware update over Wi-Fi.
 //
 // Wi-Fi is never used together with Bluetooth: the button in the remote
-// (normal and setting mode) only stores a request and restarts. The next start then connects to
-// Wi-Fi, downloads the update package and restarts again; the boot loader
-// checks the package and installs it.
+// (normal and setting mode) only stores a request and restarts. The next
+// start then connects to Wi-Fi, downloads the update package and restarts
+// again; the boot loader checks the package and installs it.
 //
 // SSID, password and URL are entered once on the serial port (setting mode)
 // and stored in the flash of the board, not in the source or firmware file:
@@ -16,14 +16,14 @@
 //   show
 //
 
-// call at the start of setup(), after LFlash.begin(): does the update if one was requested
-void wifi_update_boot(void);
+// call at the start of setup(), after hal::storageBegin(): does the update if one was requested
+void wifi_update_boot();
 
 // true if ssid and url are stored
-bool wifi_update_configured(void);
+bool wifi_update_configured();
 
 // store the request and restart; returns false if ssid or url is missing
-bool wifi_update_request(void);
+bool wifi_update_request();
 
 // handle the commands above, call regularly in the setting mode
-void wifi_update_serial(void);
+void wifi_update_serial();

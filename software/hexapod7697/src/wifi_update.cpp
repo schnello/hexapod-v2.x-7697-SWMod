@@ -1,5 +1,4 @@
 #include <Arduino.h>
-#include <LFlash.h>
 #include <LWiFi.h>
 #include <LHTTPUpdate.h>
 
@@ -8,13 +7,15 @@ extern "C" {
 }
 
 #include "wifi_update.h"
+#include "hexapod/hal/storage.h"
+
+namespace hal = hexapod::hal;
 
 namespace {
-  const char* kSection = "HEXAPOD";
-  const char* kKeySsid = "WIFISSID";
-  const char* kKeyPass = "WIFIPASS";
-  const char* kKeyUrl = "OTAURL";
-  const char* kKeyRequest = "OTAREQ";
+  const char* const kKeySsid = "WIFISSID";
+  const char* const kKeyPass = "WIFIPASS";
+  const char* const kKeyUrl = "OTAURL";
+  const char* const kKeyRequest = "OTAREQ";
 
   const int kMaxValue = 128;    // bytes including the terminating zero
   const int kConnectTries = 3;
@@ -22,7 +23,7 @@ namespace {
   String load(const char* key) {
     char buf[kMaxValue + 1] = {0};
     uint32_t size = kMaxValue;
-    if (LFlash.read(kSection, key, (uint8_t*)buf, &size) != LFLASH_OK)
+    if (hal::storageRead(key, buf, size) != 0)
       return "";
     buf[kMaxValue] = 0;
     return String(buf);
@@ -31,18 +32,17 @@ namespace {
   bool save(const char* key, const String& value) {
     if ((int)value.length() >= kMaxValue)
       return false;
-    return LFlash.write(kSection, key, LFLASH_RAW_DATA,
-      (const uint8_t*)value.c_str(), value.length() + 1) == LFLASH_OK;
+    return hal::storageWrite(key, value.c_str(), value.length() + 1);
   }
 
-  void restart(void) {
+  void restart() {
     Serial.flush();
     delay(100);
     hal_wdt_software_reset();
   }
 
   // returns only if the update failed
-  void download(void) {
+  void download() {
     const String ssid = load(kKeySsid);
     const String pass = load(kKeyPass);
     const String url = load(kKeyUrl);
@@ -93,7 +93,7 @@ namespace {
   }
 }
 
-void wifi_update_boot(void) {
+void wifi_update_boot() {
   if (load(kKeyRequest) != "1")
     return;
 
@@ -113,11 +113,11 @@ void wifi_update_boot(void) {
   restart();
 }
 
-bool wifi_update_configured(void) {
+bool wifi_update_configured() {
   return load(kKeySsid).length() && load(kKeyUrl).length();
 }
 
-bool wifi_update_request(void) {
+bool wifi_update_request() {
   if (!wifi_update_configured())
     return false;
   if (!save(kKeyRequest, "1"))
@@ -126,7 +126,7 @@ bool wifi_update_request(void) {
   return true;
 }
 
-void wifi_update_serial(void) {
+void wifi_update_serial() {
   static String line;
   while (Serial.available()) {
     const char c = (char)Serial.read();

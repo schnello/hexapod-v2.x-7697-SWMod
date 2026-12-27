@@ -2,7 +2,6 @@
 #include "config.h"
 
 using namespace hexapod::config;
-using namespace hexapod;
 
 #define SIN30   0.5
 #define COS30   0.866
@@ -46,18 +45,27 @@ namespace hexapod {
         const Locations kStandby {
             {P1X, P1Y, P1Z}, {P2X, P2Y, P2Z}, {P3X, P3Y, P3Z}, {P4X, P4Y, P4Z}, {P5X, P5Y, P5Z}, {P6X, P6Y, P6Z}
         };
-        const int zero = 0;
+        const int kStandbyEntry = 0;
 
-        const MovementTable standay_table {&kStandby, 1, 20, &zero, 1};
+        const MovementTable standby_table {&kStandby, 1, 20, &kStandbyEntry, 1};
     }
 
-    const MovementTable& standbyTable() {
-        return standay_table;
-    }
+    // defines rotatex_table, rotatey_table, rotatez_table and twist_table
+    #include "movement_table.h"
 
     const Locations& standbyLocations() {
         return kStandby;
     }
 
-    #include "movement_table.h"
+    const MovementTable& movementTable(MovementMode mode) {
+        switch (mode) {
+        case MOVEMENT_ROTATEX:  return rotatex_table;
+        case MOVEMENT_ROTATEY:  return rotatey_table;
+        case MOVEMENT_ROTATEZ:  return rotatez_table;
+        case MOVEMENT_TWIST:    return twist_table;
+        case MOVEMENT_STANDBY:  break;
+        }
+        return standby_table;
+    }
+
 }

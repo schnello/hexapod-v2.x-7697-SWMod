@@ -4,47 +4,15 @@
 
 namespace hexapod {
 
+    // Poses, played from the tables in movement_table.h. Walking is not a
+    // movement, it is computed in gait.cpp.
     enum MovementMode {
         MOVEMENT_STANDBY = 0,
-        MOVEMENT_FORWARDSLOW,
-        MOVEMENT_FORWARD,
-        MOVEMENT_FORWARDFAST,
-        MOVEMENT_BACKWARDSLOW,
-        MOVEMENT_BACKWARD,
-        MOVEMENT_BACKWARDFAST,
-        MOVEMENT_TURNLEFTSLOW,
-        MOVEMENT_TURNLEFT,
-        MOVEMENT_TURNLEFTFAST,
-        MOVEMENT_TURNRIGHTSLOW,
-        MOVEMENT_TURNRIGHT,
-        MOVEMENT_TURNRIGHTFAST,
-        MOVEMENT_SHIFTLEFTSLOW,
-        MOVEMENT_SHIFTLEFT,
-        MOVEMENT_SHIFTLEFTFAST,
-        MOVEMENT_SHIFTRIGHTSLOW,
-        MOVEMENT_SHIFTRIGHT,
-        MOVEMENT_SHIFTRIGHTFAST,
-   
         MOVEMENT_ROTATEX,
         MOVEMENT_ROTATEY,
         MOVEMENT_ROTATEZ,
-        MOVEMENT_TWIST,
-
-        MOVEMENT_TOTAL,
+        MOVEMENT_TWIST
     };
-
-    inline MovementMode operator++ (MovementMode& m, int) {
-        if (m < MOVEMENT_TOTAL)
-            m = static_cast<MovementMode>(static_cast<int>(m) + 1);
-        return m;
-    }
-
-    inline MovementMode operator-- (MovementMode& m, int) {
-        if (m < MOVEMENT_TOTAL)
-            m = static_cast<MovementMode>(static_cast<int>(m) - 1);
-        return m;
-    }
-
 
     // neutral foot positions (standby)
     const Locations& standbyLocations();
@@ -52,29 +20,33 @@ namespace hexapod {
     struct MovementTable {
         const Locations* table;
         int length;
-        int stepDuration;
-        const int* entries;
+        int stepDuration;       // ms
+        const int* entries;     // steps where the movement can begin
         int entriesCount;
     };
 
+    const MovementTable& movementTable(MovementMode mode);
+
     class Movement {
     public:
-        Movement(MovementMode mode);
-
         void setMode(MovementMode newMode);
+        MovementMode mode() const { return mode_; }
 
+        // Advance by elapsed ms (at least 1).
         const Locations& next(int elapsed);
+
+        // jump to the next target point
+        void finishStep();
 
         // true when in standby mode and the standby position is reached
         bool settledInStandby() const;
 
     private:
-        MovementMode mode_;
-        Locations position_;
-        int index_;             // index in mode position table
-        bool transiting_;       // if still in transiting to new mode
-        int remainTime_;
-        bool reached_;          // first target point of the mode reached
+        MovementMode mode_ = MOVEMENT_STANDBY;
+        Locations position_ {};
+        int index_ = 0;         // index in the table of the mode
+        int remainTime_ = 0;    // ms until the point at index_ is reached
+        bool reached_ = false;  // first target point of the mode reached
     };
 
 }

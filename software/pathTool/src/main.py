@@ -109,26 +109,26 @@ def generate_c_body(path, params):
     result += "const MovementTable {name}_table {{{name}_paths, {count}, {dur}, {name}_entries, {ecount} }};".format(name=path, count=count, dur=dur, ecount=len(entries))
     return result
 
-def generate_c_def(path):
-    return """const MovementTable& {name}Table() {{
-    return {name}_table;
-}}""".format(name=path)
-
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='pathTool: generate Hexapod path')
     parser.add_argument('--pathDir', metavar='DIR',  dest='path_dir', default='path',
                         help='path script directory (default: {})'.format('path'))
     parser.add_argument('--outPath', metavar='PATH',  dest='out_path', default='output/movement_table.h',
                         help='path script directory (default: {})'.format('output/movement_table.h'))
+    parser.add_argument('--paths', metavar='NAME', nargs='+', default=['rotatex', 'rotatey', 'rotatez', 'twist'],
+                        help='paths to generate (default: %(default)s, the poses used by the firmware)')
     args = parser.parse_args()
 
     sys.path.insert(0, args.path_dir)
 
     # find available path generator
     paths = collectPath(args.path_dir)
+    unknown = [name for name in args.paths if name not in paths]
+    if unknown:
+        parser.error('unknown path: {}'.format(', '.join(unknown)))
 
     # generate all paths
-    results = {path: generator() for path, generator in paths.items()}
+    results = {path: generator() for path, generator in paths.items() if path in args.paths}
 
     # verify all path is within safe angles
     
@@ -144,9 +144,7 @@ if __name__ == '__main__':
             print("namespace {", file=f)
             for path, data in results.items():
                 print(generate_c_body(path, data), file=f)
-            print("}\n", file=f)
-            for path in results:
-                print(generate_c_def(path), file=f)
+            print("}", file=f)
 
         print("Result written to {}".format(args.out_path))
 

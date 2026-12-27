@@ -1,97 +1,61 @@
 #include <Arduino.h>
+
 #include "ui_controls.h"
 
 namespace {
-  const static int kRepeatPeriod1 = 500;
-  const static int kRepeatPeriod1Count = 4;
-  const static int kRepeatPeriod2 = 100;
+  // auto-repeat: first some slow events, then fast ones (ms)
+  const int kRepeatSlow = 500;
+  const int kRepeatSlowCount = 4;
+  const int kRepeatFast = 100;
 }
 
-void ButtonGroup::addControl(Button &button) {
-  // prevent duplicated entry
-  for (const auto control : controls_) {
-    if (control == &button) {
-      return;
-    }
-  }
-  controls_.push_back(&button);
-};
-
-void ButtonGroup::addControl(Button *button) {
-  // prevent duplicated entry
-  for (const auto control : controls_) {
-    if (control == button) {
-      return;
-    }
-  }
-  controls_.push_back(button);
-};
-
-void ButtonGroup::addControls(std::vector<Button *> lists) {
-  for (auto button : lists) {
-    addControl(button);
-  }
+void ButtonGroup::addControls(const std::vector<Button *> &buttons) {
+  controls_.insert(controls_.end(), buttons.begin(), buttons.end());
 }
 
 void ButtonGroup::process() {
   if (!callback_)
     return;
 
-  if (pressed_) {
-    if (pressed_->isValueChanged() && pressed_->getValue() == 0) {
-      callback_(pressed_->_id, UP);
-      pressed_ = nullptr;
+  if (active_) {
+    if (active_->isValueChanged() && active_->getValue() == 0) {
+      callback_(active_->id(), UP);
+      active_ = nullptr;
     }
-    else if (millis() >= time_repeat_) {
-      callback_(pressed_->_id, REPEAT);
-      count_repeat_ += 1;
-      if (count_repeat_ < kRepeatPeriod1Count)
-        time_repeat_ = millis() + kRepeatPeriod1;
-      else
-        time_repeat_ = millis() + kRepeatPeriod2;
+    else if (millis() >= repeatTime_) {
+      callback_(active_->id(), REPEAT);
+      repeatCount_++;
+      repeatTime_ = millis() + (repeatCount_ < kRepeatSlowCount ? kRepeatSlow : kRepeatFast);
     }
+    return;
   }
-  else {
-    for (auto control : controls_) {
-      if (control->isValueChanged() && control->getValue() == 1) {
-        // only 1 button can be pressed at the same time within the same group
-        pressed_ = control;
-        time_repeat_ = millis() + kRepeatPeriod1;
-        count_repeat_ = 0;
-        callback_(control->_id, DOWN);
-        return;
-      }
+
+  for (auto control : controls_) {
+    if (control->isValueChanged() && control->getValue() == 1) {
+      // only 1 button can be pressed at the same time within the same group
+      active_ = control;
+      repeatTime_ = millis() + kRepeatSlow;
+      repeatCount_ = 0;
+      callback_(control->id(), DOWN);
+      return;
     }
   }
 }
 
 void ButtonGroup::update() {
   for (auto control : controls_) {
-    if (control->isValueChanged()) {
-      control->_pressed = (control->getValue() == 1);
-    }
+    if (control->isValueChanged())
+      control->pressed_ = control->getValue() == 1;
   }
 }
 
 void ButtonGroup::reset() {
-  for (auto control : controls_) {
-    control->_pressed = false;
-  }
-  pressed_ = nullptr;
+  for (auto control : controls_)
+    control->pressed_ = false;
+  active_ = nullptr;
 }
 
-int ButtonGroup::getPressFlag() {
-  int flag = 0;
-  for (auto control : controls_) {
-    if (control->_pressed && control->_id >= 0 && control->_id < 32) {
-      flag |= (1<<control->_id);
-    }
-  }
-  return flag;
-}
-
-void LRemote_addControls(std::vector<LRemoteUIControl *> lists) {
-  for (auto control : lists) {
+void LRemote_addControls(const std::vector<LRemoteUIControl *> &controls) {
+  for (auto control : controls)
     LRemote.addControl(*control);
-  }
 }

@@ -1,10 +1,11 @@
 #pragma once
 
-#include "movement.h"
+#include "calibration.h"
 #include "gait.h"
-#include "leg.h"
-#include "posture.h"
 #include "gesture.h"
+#include "leg.h"
+#include "movement.h"
+#include "posture.h"
 
 namespace hexapod {
 
@@ -12,14 +13,10 @@ namespace hexapod {
     public:
         HexapodClass();
 
-        // init
-
+        // setting: calibration, the hexapod does not stand up
         void init(bool setting = false);
 
-        // Movement API
-
-        void processMovement(MovementMode mode, int elapsed = 0);
-
+        // Call regularly, elapsed: ms since the last call (at least 1).
         // mode: table movement (pose), MOVEMENT_STANDBY lets the stick walk
         // walk: stick command for the real-time gait
         void process(MovementMode mode, const WalkCommand& walk, int elapsed);
@@ -39,41 +36,31 @@ namespace hexapod {
         // move the body slowly up (1) or down (-1), 0: stop. Standing and
         // walking only. Poses and lying down go back to the standby height first.
         void moveHeight(int direction) { heightDirection_ = direction; }
-        float height() const { return height_; }    // mm, relative to standby
 
-        // Calibration API
-
-        bool calibrationSave(); // write to flash
-        void calibrationGet(int legIndex, int partIndex, int& offset, int& scale);  // read servo setting
-        void calibrationSet(int legIndex, int partIndex, int offset, int scale);    // update servo setting
-        // test servo setting: calibrationProcess() moves the servo slowly to
-        // this angle, returns the pulse at the end of the move (us)
-        int calibrationTest(int legIndex, int partIndex, float angle);
-        // speed: degree/s, returns true while a servo is still moving
-        bool calibrationProcess(int elapsed, float speed);
-        void calibrationReset(); // set all servos to neutral (0) and write to flash
+        // offsets and test moves of the setting mode
+        Calibration& calibration() { return calibration_; }
 
     private:
-        void calibrationLoad(); // read from flash
-        void calibrationDeleteOld(); // once per kCalibrationVersion
-
-        void moveLegs(const Locations& location);
-        void moveGesture();
-        void movePosture(int elapsed);
-        void updateHeight(bool normal, int elapsed);
+        void processPosture(int elapsed);
         void processStanding(MovementMode mode, const WalkCommand& walk, int elapsed);
+        void processWalking(const WalkCommand& walk, int elapsed);
+        void processGesture(int elapsed);
+        void updateHeight(bool normal, int elapsed);
+        void moveLegs(const Locations& locations);
+
+        // in the standby position, not walking or on the way back from a pose
+        bool inStandby() const { return !walking_ && movement_.settledInStandby(); }
 
     private:
-        MovementMode mode_;
+        Leg legs_[kLegCount];
+        Calibration calibration_;
         Movement movement_;
-        Leg legs_[6];
         Gait gait_;
         Posture posture_;
         Gesture gesture_;
         bool attackRequested_ = false;
-        float calibrationTarget_[6][3] = {};
         bool walking_ = false;
-        float height_ = 0;
+        float height_ = 0;      // mm, relative to standby
         int heightDirection_ = 0;
     };
 

@@ -76,27 +76,62 @@ namespace hexapod {
         // true when stopped with all feet at the neutral position
         bool idle() const { return idle_; }
 
-        Type type() const { return type_; }
-
     private:
         struct Twist {
             float vx = 0;   // mm/s, + right
             float vy = 0;   // mm/s, + forward
             float w = 0;    // rad/s, + counter-clockwise
+
+            bool isZero() const { return vx == 0 && vy == 0 && w == 0; }
         };
 
+        struct Vec2 {
+            float x;
+            float y;
+        };
+
+        struct LegState {
+            bool swinging = false;
+            float swingProgress = 0;    // 0..1
+            float swingRate = 1;        // > 1: late swing, catches up with its window
+            Point3D swingStart;
+            float stanceElapsed = 0;    // s since touchdown
+            bool due = false;           // swing window reached, swing pending
+            bool urgent = false;        // stance foot at the end of its stride
+        };
+
+        // the parts of update(), in this order
+        void beginWalking();
         void rampTwist(float dt);
-        float footSpeedMax(const Twist& t) const;
-        float capacity(int type) const;
-        float liftLimit(int leg, const Point3D& p) const;
-        Type selectType(float footSpeed) const;
-        float stanceTime(float footSpeed) const;
-        Point3D swingTarget(int leg, float ts) const;
-        float windowPos(int leg) const;     // 0..1 position relative to the swing window start
+        void selectType();
+        void advanceCycle(float dt);
+        void moveStanceLegs(float dt);
+        void moveSwingLegs(float dt);
+        void markOverdueLegs();
+        void startPendingSwings();
+        void finishWalking();
+
         void rephase();
+        void startSwing(int leg);
+
+        // limits
+        float capacity(int type) const;
+        float footSpeedMax(const Twist& t) const;
+        float stanceTime(float footSpeed) const;
+        float liftLimit(int leg, const Point3D& p) const;
+        float bodySlowdown() const;
+
+        // state of one leg
+        Vec2 footOffset(int leg) const;     // from the neutral position, mm
+        Vec2 footVelocity(int leg) const;   // of a stance foot relative to the body, mm/s
+        bool footInPlace(int leg) const;
+        Point3D swingTarget(int leg) const;
+        float windowPos(int leg) const;     // 0..1 position relative to the swing window start
+        bool inWindow(int leg) const;       // swing window is open
         bool neighborSwinging(int leg) const;
-        bool targetZero() const;
-        bool currentZero() const;
+        int swingingCount() const;
+
+        bool stopping() const { return target_.isZero() && current_.isZero(); }
 
     private:
         Locations neutral_;
@@ -109,17 +144,11 @@ namespace hexapod {
         Twist target_;          // commanded (already limited to leg reach)
         Twist current_;         // ramped
 
-        Type type_ = TRIPOD;
+        Type type_ = WAVE;
         float phase_ = 0;           // 0..1, position in the gait cycle
         float stanceTime_ = 0.5f;   // s
 
-        bool swinging_[6] = {};
-        float swingProgress_[6] = {};   // 0..1
-        float stanceElapsed_[6] = {};   // s since touchdown
-        bool due_[6] = {};              // swing window reached, swing pending
-        bool urgent_[6] = {};           // stance foot at the end of its stride
-        float swingRate_[6] = {};       // > 1: late swing, catches up with its window
-        Point3D swingStart_[6];
+        LegState legs_[kLegCount];
 
         bool idle_ = true;
     };

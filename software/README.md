@@ -16,16 +16,20 @@ Files/Folder | Description |
 ------------ | ----------- |
 src/normal_mode | joystick control (walking) and pose buttons |
 src/setting_mode | calibration, servo test |
+src/setting_ui, src/setting_ui_test | remote layout of the setting mode and of the servo test firmware |
 src/wifi_update | update over Wi-Fi (started by a button in both modes), Wi-Fi settings by the serial port |
 src/linkit_control/ | UI control helper |
-src/hexapod | hexapod class: standing up, walking, poses, body height, calibration data |
+src/hexapod | hexapod class: standing up, walking, poses, body height |
 src/hexapod/gait | real-time insect-like gait for joystick walking |
 src/hexapod/posture | standing up and lying down, servos off while lying |
 src/hexapod/gesture | attack gesture with the front legs |
 src/hexapod/movement | plays the predefined movements of `movement_table.h` (poses) |
 src/hexapod/config.h | dimensions, timing and all gait limits |
+src/hexapod/leg | one leg: foot position to servo angles |
+src/hexapod/kinematics | kinematics of a leg (forward and inverse) |
 src/hexapod/servo | angle to pulse width, limits of each joint |
-src/hexapod/hal | hardware abstraction layer (PCA9685 driver) |
+src/hexapod/calibration | offsets and scales of all servos, slow test moves of the setting mode |
+src/hexapod/hal | hardware abstraction layer (PCA9685 driver, values in the flash) |
 
 > The firmware uses C++11 and the STL. This can be a problem when porting it to a small Arduino.
 
@@ -272,9 +276,9 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
 * Required package
     * numpy: `pip3 install numpy`
 
-The generated `movement_table.h` is still used for the pose buttons (RotateX/Y/Z, Twist).
-Walking with the joystick does not use the tables (see `gait.cpp`), so `forward.py` (ripple gait) and
-`forwardslow.py` (wave gait) have no effect on it.
+The generated `movement_table.h` contains the pose buttons (RotateX/Y/Z, Twist). Walking with the joystick does not
+use tables (see `gait.cpp`), so the scripts for walking (`forward.py`, `turnleft.py`, ...) are not part of the default
+output. `--paths <name> ...` selects other scripts; a new pose also needs an entry in `movement.h` and `movements.cpp`.
 
 Run it in `software/pathTool/src` and write directly into the firmware folder:
 
