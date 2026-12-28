@@ -42,8 +42,17 @@ Jumper 2.54mm | | 1 | JP9
 
 ## PCBs
 
-The board files were made with **Eagle 7.7** (`main.sch` / `main.brd`, `sub.sch` / `sub.brd`). Export Gerber files from them
-and order the boards from any PCB service. You need 1 x main and 2 x sub.
+Upload these files to any PCB service to order the boards. Both boards have 2 layers.
+
+Board | Files for the PCB service | Size | Required
+----- | ------------------------- | ---- | --------
+main | [main_gerber.zip](files/main_gerber.zip) | 100 x 35.5 mm | 1
+sub | [sub_gerber.zip](files/sub_gerber.zip) | 100 x 29 mm | 2
+
+The ZIP files contain the Gerber files and the drill file (`.XLN`). Check the preview of the PCB service before you order.
+You get the bare boards, the components are not included.
+
+To change the boards, use the **Eagle 7.7** files `main.sch` / `main.brd` and `sub.sch` / `sub.brd`.
 
 ### Main
 
