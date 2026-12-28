@@ -47,10 +47,9 @@ versions of these two parts.
 * **Update over Wi-Fi** in your own network, or by USB.
 * **No external libraries**: the PCA9685 servo driver is built in.
 
-<img src="software/files/remote_ui.png" width="260" alt="Web remote with pose buttons, sideways switch, body height buttons and joystick">
+<img src="software/files/remote_ui.png" width="260" alt="Web remote with pose buttons, joystick, body height buttons and sideways slider">
 
-The web remote (demo view). Seitwärts = sideways, Ablegen / Auf = lie down / get up, Tiefer / Höher = lower / higher,
-Angriff = attack gesture, WLAN-Update = update over Wi-Fi.
+The web remote (demo view).
 
 Dimensions, speeds and gait limits are set in
 [`config.h`](software/hexapod7697/src/hexapod/config.h).
@@ -84,7 +83,7 @@ Dimensions, speeds and gait limits are set in
 4. **Test, mount and calibrate the servos**: follow the [step by step guide](software/CALIBRATION.md).
    Build one leg first and check it.
 5. **Connect**: open the [web remote](https://schnello.github.io/hexapod-v2.x-7697-SWMod/remote/), tap
-   "Verbinden" and select "Hexapod". Use Chrome or Edge, or the Bluefy app on iPhone and iPad.
+   "Connect" and select "Hexapod". Use Chrome or Edge, or the Bluefy app on iPhone and iPad.
 
 After replacing a servo, reset its calibration first: the stored values belong to the old servo.
 

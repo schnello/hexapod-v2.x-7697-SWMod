@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#f29a1f">
-<meta name="description" content="Web-Bluetooth-Fernsteuerung für den Hexapod (LinkIt 7697) – Ersatz für die LinkIt Remote (LRemote) App.">
+<meta name="description" content="Web Bluetooth remote control for the hexapod (LinkIt 7697) – replacement for the LinkIt Remote (LRemote) app.">
 <title>Hexapod Remote</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -86,33 +86,38 @@
   .joy .stick { position: absolute; width: 38%; aspect-ratio: 1; border-radius: 50%; left: 31%; top: 31%;
     background: var(--accent, var(--c3)); box-shadow: 0 4px 10px rgba(0,0,0,.4); }
   .joy { container-type: size; }
+  /* wide, flat joystick: slider that returns to the center */
+  .joy.flat .pad { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 10px; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 14px; color: var(--muted); }
+  .joy.flat .stick { color: var(--text); width: 26%; height: 80%; aspect-ratio: auto; left: 37%; top: 10%; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; }
 
   footer { flex: none; color: #777; font-size: 12px; text-align: center; padding: 4px 8px 6px; }
 </style>
 </head>
 <body>
 <header>
-  <span class="dot" id="dot" title="Verbindungsstatus"></span>
+  <span class="dot" id="dot" title="Connection status"></span>
   <h1 id="title">Hexapod Remote</h1>
-  <button id="btnConn" hidden>Trennen</button>
+  <button id="btnConn" hidden>Disconnect</button>
 </header>
 
 <main>
   <section id="start">
     <img src="icon.svg" width="96" height="96" alt="">
     <h2>Hexapod Remote</h2>
-    <p>Bluetooth-Fernsteuerung für den Hexapod mit LinkIt&nbsp;7697.<br>
-       Ersatz für die „LinkIt Remote“-App – keine Firmware-Änderung nötig.</p>
+    <p>Bluetooth remote control for the hexapod with LinkIt&nbsp;7697.<br>
+       Replacement for the "LinkIt Remote" app – no firmware change needed.</p>
     <div id="warn"></div>
-    <button class="big" id="btnScan">Verbinden</button>
+    <button class="big" id="btnScan">Connect</button>
     <div id="msg"></div>
-    <p style="margin-top:22px"><button class="small" id="btnDemo">Demo-Ansicht ohne Roboter</button></p>
-    <p style="font-size:12px">Nutzung auf eigene Gefahr. <a style="color:inherit" target="_blank" rel="noopener"
-       href="https://github.com/schnello/hexapod-v2.x-7697-SWMod/blob/master/DISCLAIMER.md#haftungsausschluss">Haftungsausschluss und Sicherheitshinweise</a></p>
+    <p style="margin-top:22px"><button class="small" id="btnDemo">Demo view without robot</button></p>
+    <p style="font-size:12px">Use at your own risk. <a style="color:inherit" target="_blank" rel="noopener"
+       href="https://github.com/schnello/hexapod-v2.x-7697-SWMod/blob/master/DISCLAIMER.md#disclaimer">Disclaimer and safety notes</a></p>
   </section>
   <div id="grid"></div>
 </main>
-<footer id="foot">Web Bluetooth · LRemote-Protokoll v4</footer>
+<footer id="foot">Web Bluetooth · LRemote protocol v4</footer>
 
 <script>
 'use strict';
@@ -195,7 +200,7 @@ function setStatus(state, text) {
 async function scan() {
   if (!navigator.bluetooth) return;
   try {
-    setStatus('busy', 'Suche Hexapod …');
+    setStatus('busy', 'Searching for hexapod …');
     device = await navigator.bluetooth.requestDevice({
       filters: [{ services: [UUID.service] }, { namePrefix: 'Hexapod' }],
       optionalServices: [UUID.service],
@@ -203,13 +208,13 @@ async function scan() {
     device.addEventListener('gattserverdisconnected', onDisconnected);
     await connect();
   } catch (err) {
-    setStatus('off', err.name === 'NotFoundError' ? 'Kein Gerät ausgewählt.' : 'Fehler: ' + err.message);
+    setStatus('off', err.name === 'NotFoundError' ? 'No device selected.' : 'Error: ' + err.message);
   }
 }
 
 async function connect() {
   userDisconnect = false;
-  setStatus('busy', 'Verbinde mit ' + (device.name || 'Hexapod') + ' …');
+  setStatus('busy', 'Connecting to ' + (device.name || 'Hexapod') + ' …');
   const server = await device.gatt.connect();
   const svc = await server.getPrimaryService(UUID.service);
   chars = {};
@@ -250,9 +255,9 @@ async function connect() {
 
   render(layout);
   setStatus('on', '');
-  $('foot').textContent = `${layout.name} · ${count} Elemente · Protokoll v${version}`;
+  $('foot').textContent = `${layout.name} · ${count} controls · protocol v${version}`;
   $('btnConn').hidden = false;
-  $('btnConn').textContent = 'Trennen';
+  $('btnConn').textContent = 'Disconnect';
   keepAwake();
 }
 
@@ -270,15 +275,15 @@ async function onDisconnected() {
   chars = {};
   releaseAll(false);
   setStatus('off');
-  if (userDisconnect) return showStart('Getrennt.');
+  if (userDisconnect) return showStart('Disconnected.');
   // try to reconnect automatically
   for (let i = 1; i <= 3; i++) {
-    setStatus('busy', `Verbindung verloren – neuer Versuch ${i}/3 …`);
+    setStatus('busy', `Connection lost – retry ${i}/3 …`);
     grid.style.opacity = .4;
     try { await connect(); grid.style.opacity = ''; return; } catch (e) { await new Promise(r => setTimeout(r, 1000)); }
   }
   grid.style.opacity = '';
-  showStart('Verbindung verloren.');
+  showStart('Connection lost.');
 }
 
 function disconnect() {
@@ -293,10 +298,10 @@ function showStart(text) {
   $('start').hidden = false;
   $('btnConn').hidden = true;
   $('title').textContent = 'Hexapod Remote';
-  $('foot').textContent = 'Web Bluetooth · LRemote-Protokoll v4';
+  $('foot').textContent = 'Web Bluetooth · LRemote protocol v4';
   setStatus('off', text);
   demo = false;
-  $('btnScan').textContent = (device && !userDisconnect) ? 'Erneut verbinden' : 'Verbinden';
+  $('btnScan').textContent = (device && !userDisconnect) ? 'Reconnect' : 'Connect';
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
 }
 
@@ -409,8 +414,12 @@ function buildSwitch(el, c) {
 
 function buildJoystick(el, c) {
   el.classList.add('joy');
-  el.innerHTML = '<div class="pad"><div class="stick"></div></div>';
+  // A wide, flat joystick is shown as a slider: left / right only
+  const flat = c.w >= 4 * c.h;
+  el.innerHTML = flat ? '<div class="pad"><span>◄</span><span>►</span><div class="stick"></div></div>'
+                      : '<div class="pad"><div class="stick"></div></div>';
   const pad = el.querySelector('.pad'), stick = el.querySelector('.stick');
+  if (flat) { el.classList.add('flat'); stick.textContent = c.text; }
   let active = null, lastSent = 0, timer = null, cur = [0, 0];
   const send = () => {
     const [x, y] = cur;
@@ -421,8 +430,9 @@ function buildJoystick(el, c) {
     const r = pad.getBoundingClientRect();
     let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2);
     let dy = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+    if (flat) { dx = Math.max(-1, Math.min(1, dx / .74)); dy = 0; }   // full speed at the end of the knob's way
     const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
-    stick.style.transform = `translate(${dx * r.width * .31}px, ${dy * r.height * .31}px)`;
+    stick.style.transform = `translate(${dx * r.width * (flat ? .36 : .31)}px, ${dy * r.height * .31}px)`;
     cur = [Math.round(dx * 100), Math.round(-dy * 100)];
     if (performance.now() - lastSent > 50) send();
     else if (!timer) timer = setTimeout(() => { timer = null; send(); }, 50);
@@ -438,45 +448,45 @@ function buildJoystick(el, c) {
 }
 
 // ---------- demo layout (mirrors software/hexapod7697/src/normal_mode.cpp)
-const DEMO = { name: 'Hexapod (Demo)', version: 4, cols: 6, rows: 7, controls: [
-  { type: 4, color: 3, x: 2, y: 1, w: 2, h: 1, text: 'Seitwärts' },
-  { type: 6, color: 4, x: 0, y: 3, w: 6, h: 3, text: '' },
-  { type: 2, color: 2, x: 0, y: 0, w: 2, h: 1, text: 'RotateX' },
-  { type: 2, color: 2, x: 2, y: 0, w: 2, h: 1, text: 'RotateY' },
-  { type: 2, color: 2, x: 4, y: 0, w: 2, h: 1, text: 'RotateZ' },
-  { type: 2, color: 2, x: 0, y: 1, w: 2, h: 1, text: 'Twist' },
-  { type: 2, color: 1, x: 4, y: 1, w: 2, h: 1, text: 'Ablegen / Auf' },
-  { type: 2, color: 3, x: 0, y: 2, w: 2, h: 1, text: 'Tiefer' },
-  { type: 2, color: 3, x: 4, y: 2, w: 2, h: 1, text: 'Höher' },
-  { type: 2, color: 1, x: 2, y: 2, w: 2, h: 1, text: 'Angriff' },
-  { type: 1, color: 6, x: 0, y: 6, w: 3, h: 1, text: 'FW (Demo)' },
-  { type: 2, color: 3, x: 3, y: 6, w: 3, h: 1, text: 'WLAN-Update (2s)' },
+const DEMO = { name: 'Hexapod (Demo)', version: 4, cols: 12, rows: 14, controls: [
+  { type: 6, color: 4, x: 0, y: 5, w: 9, h: 7, text: '' },
+  { type: 2, color: 2, x: 0, y: 1, w: 3, h: 2, text: 'Pitch' },
+  { type: 2, color: 2, x: 3, y: 1, w: 3, h: 2, text: 'Roll' },
+  { type: 2, color: 2, x: 6, y: 1, w: 3, h: 2, text: 'Circle' },
+  { type: 2, color: 2, x: 9, y: 1, w: 3, h: 2, text: 'Twist' },
+  { type: 2, color: 1, x: 0, y: 3, w: 6, h: 2, text: 'Lie down / Up' },
+  { type: 2, color: 3, x: 9, y: 9, w: 3, h: 3, text: 'Lower' },
+  { type: 2, color: 3, x: 9, y: 5, w: 3, h: 3, text: 'Higher' },
+  { type: 6, color: 3, x: 0, y: 12, w: 12, h: 2, text: 'Sideways' },
+  { type: 2, color: 1, x: 6, y: 3, w: 6, h: 2, text: 'Attack' },
+  { type: 1, color: 6, x: 0, y: 0, w: 6, h: 1, text: 'FW (Demo)' },
+  { type: 2, color: 6, x: 6, y: 0, w: 6, h: 1, text: 'Wi-Fi update (2s)' },
 ].map((c, i) => ({ ...c, index: i })) };
 
 // ---------- wire up
 $('btnScan').addEventListener('click', () => {
   // After a lost connection, reconnect to the same robot without the device picker
   if (device && !device.gatt.connected && !userDisconnect)
-    connect().catch(err => setStatus('off', 'Fehler: ' + err.message));
+    connect().catch(err => setStatus('off', 'Error: ' + err.message));
   else scan();
 });
 $('btnDemo').addEventListener('click', () => {
   demo = true; render(DEMO);
-  $('btnConn').hidden = false; $('btnConn').textContent = 'Beenden';
-  $('foot').textContent = 'Demo – es werden keine Befehle gesendet';
+  $('btnConn').hidden = false; $('btnConn').textContent = 'Exit';
+  $('foot').textContent = 'Demo – no commands are sent';
 });
 $('btnConn').addEventListener('click', () => demo ? showStart('') : disconnect());
 
 (async () => {
   const w = [];
-  if (!window.isSecureContext) w.push('Diese Seite muss über HTTPS (oder localhost) geöffnet werden, sonst ist Bluetooth gesperrt.');
+  if (!window.isSecureContext) w.push('Open this page via HTTPS (or localhost), otherwise Bluetooth is blocked.');
   if (!navigator.bluetooth) {
-    w.push('Dieser Browser unterstützt kein Web Bluetooth. ' +
-      'Android: Chrome, Edge, Opera oder Samsung Internet verwenden. ' +
-      'iPhone/iPad: die kostenlose App „Bluefy“ verwenden (Safari kann kein Bluetooth). ' +
-      'Desktop: Chrome oder Edge.');
+    w.push('This browser does not support Web Bluetooth. ' +
+      'Android: Chrome, Edge, Opera or Samsung Internet. ' +
+      'iPhone/iPad: use the free app "Bluefy" (Safari does not support Bluetooth). ' +
+      'Desktop: Chrome or Edge.');
   } else if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability())) {
-    w.push('Bluetooth scheint ausgeschaltet oder nicht verfügbar zu sein.');
+    w.push('Bluetooth seems to be switched off or not available.');
   }
   $('warn').textContent = w.join(' ');
   $('btnScan').disabled = !navigator.bluetooth;

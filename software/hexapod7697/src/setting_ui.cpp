@@ -54,17 +54,17 @@ namespace {
   Label titleVersion(FIRMWARE_VERSION, 0, titleY(5), kWidth, kTitleH);
   Button buttonSave(kIdSave, "Save", 0, buttonY(5), 3, kButtonH, RC_GREEN);
   Button buttonReset(kIdReset, "Reset all (hold 2s)", 3, buttonY(5), 3, kButtonH, RC_ORANGE);
-  Button buttonUpdate(kIdUpdate, "WLAN-Update (hold 2s)", 6, buttonY(5), 3, kButtonH, RC_BLUE);
+  Button buttonUpdate(kIdUpdate, "Wi-Fi update (hold 2s)", 6, buttonY(5), 3, kButtonH, RC_BLUE);
 
-  Button buttonStartPose(kIdStartPose, "Alle Beine: Normallage / 0°", 0, titleY(6), kWidth, kButtonH, RC_GREEN);
+  Button buttonStartPose(kIdStartPose, "All legs: start pose / 0°", 0, titleY(6), kWidth, kButtonH, RC_GREEN);
 
   // Overview of all offsets (body / thigh / foot), arranged like the legs seen
   // from above, front at the top. For a screenshot as a backup.
   const int kOverviewY = titleY(6) + kButtonH;
-  Label titleOverview("Offsets: links | body / thigh / foot | rechts", 0, kOverviewY, kWidth, 1);
-  Label labelFront("vorne", 3, kOverviewY + 1, 3, 1);
-  Label labelMiddle("Mitte", 3, kOverviewY + 2, 3, 1);
-  Label labelRear("hinten", 3, kOverviewY + 3, 3, 1);
+  Label titleOverview("Offsets: left | body / thigh / foot | right", 0, kOverviewY, kWidth, 1);
+  Label labelFront("front", 3, kOverviewY + 1, 3, 1);
+  Label labelMiddle("middle", 3, kOverviewY + 2, 3, 1);
+  Label labelRear("rear", 3, kOverviewY + 3, 3, 1);
   Label labelOffsets[hexapod::kLegCount] = {
     {"", 6, kOverviewY + 1, 3, 1, RC_PINK},   // front right
     {"", 6, kOverviewY + 2, 3, 1, RC_PINK},   // right

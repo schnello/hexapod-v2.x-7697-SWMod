@@ -19,7 +19,7 @@ namespace {
   Button buttonStepDown(kIdStepDown, "-1°", 0, 11, 4, 3, RC_ORANGE);
   Button buttonStepUp(kIdStepUp, "+1°", 5, 11, 4, 3, RC_ORANGE);
   Label labelVersion(FIRMWARE_VERSION, 0, 14, kWidth, 1);
-  Button buttonUpdate(kIdUpdate, "WLAN-Update (hold 2s)", 6, 16, 3, 2, RC_BLUE);
+  Button buttonUpdate(kIdUpdate, "Wi-Fi update (hold 2s)", 6, 16, 3, 2, RC_BLUE);
 }
 
 void setting_ui_setup(ButtonGroup &settings, ButtonGroup &tests) {

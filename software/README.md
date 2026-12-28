@@ -50,7 +50,7 @@ themselves are still downloaded from MediaTek's GitHub releases and from arduino
 * Arduino IDE: add this URL in *File > Preferences > Additional boards manager URLs*, then install **LinkIt 7697** in the
   boards manager:
   `https://raw.githubusercontent.com/schnello/hexapod-v2.x-7697-SWMod/master/software/package_mtk_linkit_7697_index.json`
-* `arduino-cli` (tested with 1.3.1 on Windows):
+* `arduino-cli` (tested with 1.3.1 on Windows and Linux):
 
 ```
 arduino-cli core update-index --additional-urls https://raw.githubusercontent.com/schnello/hexapod-v2.x-7697-SWMod/master/software/package_mtk_linkit_7697_index.json
@@ -76,7 +76,7 @@ For testing new servos before they are mounted. Set `SERVO_TEST_ONLY` to `1` in 
 
 * Starts directly in the setting mode UI, without the USR button. Device name: `Hexapod (T)`.
 * Only a few test buttons, for `front right` / `thigh`: `-90°` (2400 us), `0°` (1500 us), `+85°` (650 us),
-  steps of 1° (10 us, 500 to 2500 us) and `WLAN-Update`. Only for loose servos without arm.
+  steps of 1° (10 us, 500 to 2500 us) and `Wi-Fi update`. Only for loose servos without arm.
 * The calibration in the flash is not used; there is no `Save` and no `Reset all`.
   Only an outdated calibration is deleted once, see `kCalibrationVersion`.
 * It never walks. All 18 channels are driven to 0° at start, so connect only the servo to be tested.
@@ -92,8 +92,8 @@ The first firmware with this function has to be uploaded by USB. After that:
    `show` prints the settings without the password. They are stored in the flash of the board only.
 2. Pack the compiled firmware: `python3 software/tools/make_ota.py <firmware>.bin hexapod-ota.bin`
 3. Serve it in the local network: `python3 -m http.server 8080` in the folder of `hexapod-ota.bin`.
-4. Hold `WLAN-Update` for 2 s, in normal or setting mode. In normal mode the hexapod lies down first
-   ("Ablegen / Auf" cancels it). The board restarts, downloads and restarts again.
+4. Hold `Wi-Fi update` for 2 s, in normal or setting mode. In normal mode the hexapod lies down first
+   ("Lie down / Up" cancels it). The board restarts, downloads and restarts again.
    Keep the power on. The label above the buttons shows the firmware version (`FIRMWARE_VERSION`).
 
 If Wi-Fi or the download fails, the LED blinks fast for 3 s and the old firmware starts. The boot loader checks
@@ -116,7 +116,7 @@ calibration is set to 0 once at the next start; the old values are printed on th
 
 ![Lying pose](files/start_pose.png)
 
-Before switching off press **Ablegen / Auf** (lie down): the hexapod lies down the same way backward and switches
+Before switching off press **Lie down / Up**: the hexapod lies down the same way backward and switches
 the servos off. The legs are then already in the start pose for the next power on.
 
 ### Remote control
@@ -127,13 +127,15 @@ The LRemote app is no longer available for current phones. Use the browser based
 #### Normal Mode UI
 
 ```
- RotateX   RotateY    RotateZ
- Twist     Seitwärts  Ablegen / Auf
- Tiefer    Angriff    Höher
-+------------------------------+
-|           Joystick           |
-+------------------------------+
- Version         | WLAN-Update
+ Version         | Wi-Fi update
+ Pitch  | Roll   | Circle | Twist
+ Lie down / Up   | Attack
++---------------------+
+|                     |  Higher
+|      Joystick       |
+|                     |  Lower
++---------------------+
+ <--------- Sideways --------->
 ```
 
 <img src="files/remote_ui.png" width="260" alt="Web remote in normal mode (demo view)">
@@ -142,21 +144,23 @@ The LRemote app is no longer available for current phones. Use the browser based
   (first longer steps, then faster steps, then the next faster gait)
 * **left / right**: turn – combined with up/down the hexapod walks curves, without up/down it turns on the spot.
   Right always turns the front to the right, also when walking backward (the rear then moves to the left).
-* **Seitwärts** switch on: left / right walks sideways instead of steering.
+* **Sideways** (slider): walk sideways, further out = faster (up to 100 mm/s). Released it returns to the center and the
+  hexapod stops. Together with the stick it walks diagonally or in curves; the gait limits the speed of the combined
+  movement.
 * **Releasing the stick**: the hexapod slows down and puts all feet back to the standby position.
-* **RotateX/Y/Z, Twist**: play the predefined movements while held. If the hexapod is walking,
-  it first puts its feet down.
-* **Ablegen / Auf**: lie down with stretched legs and switch the servos off, press again to stand up.
+* **Pitch, Roll, Circle, Twist**: play the predefined movements while held: tilt forward / backward, tilt sideways,
+  let the tilt go round in a circle, turn the body left / right. If the hexapod is walking, it first puts its feet down.
+* **Lie down / Up**: lie down with stretched legs and switch the servos off, press again to stand up.
   A press during the move turns it around. If the hexapod is walking, it stops first.
   While it lies, stick and poses have no effect.
-* **Tiefer / Höher** (lower / higher): moves the body slowly while held, 10 mm down to 25 mm up from the standby
+* **Lower / Higher**: moves the body slowly while held, 10 mm down to 25 mm up from the standby
   height, also while walking. The feet stay where they are. Away from the standby height the steps get shorter and
   walking slower (about 55 mm/s at the bottom, 60 mm/s at the top). Poses and lying down go back to the standby
   height first; after a pose it stays there.
-* **Angriff** (attack): the body moves 40 mm back, both front legs rise and strike forward twice, then the hexapod
+* **Attack**: the body moves 40 mm back, both front legs rise and strike forward twice, then the hexapod
   returns to standby (6.4 s, `src/hexapod/gesture.cpp`). Once per press; walking stops first, the body goes to the
   standby height. It is always played to the end, also if the connection is lost. Keep about 25 cm in front free.
-* **WLAN-Update**: hold for 2 s, see [Update over Wi-Fi](#update-over-wi-fi).
+* **Wi-Fi update**: hold for 2 s, see [Update over Wi-Fi](#update-over-wi-fi).
 * **Connection lost**: the hexapod stops and returns to the standby position (if it lies, it stays there).
   Buttons and stick are reset, so it does not walk on after reconnecting.
 
@@ -229,8 +233,8 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
 * **After power on** the legs are assumed to be in the start pose of the normal mode (lying, stretched). They hold it
   for 1 s and then move slowly to 0° (30 °/s, `kCalibrationStartSpeed`, about 2 s). The servos do not report their
   position: legs that are somewhere else first jump to the start pose at full speed. So lie down with
-  **Ablegen / Auf** before restarting into the setting mode, and support the body.
-* **Alle Beine: Normallage / 0°**: moves all legs to the pose in which the normal mode starts after power on
+  **Lie down / Up** before restarting into the setting mode, and support the body.
+* **All legs: start pose / 0°**: moves all legs to the pose in which the normal mode starts after power on
   (body 0°, thigh +15°, foot +59°, see [Start up](#start-up)). Pressed again, all joints go back to the calibration
   pose (0°). Support the body before: at 0° the feet push down, and all 18 servos move at the same time.
   Offsets are not changed.
@@ -239,7 +243,7 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
   A screenshot is a backup of the calibration.
 * **Reset all (hold 2s)**: sets offset and scale of all 18 servos to 0 and writes this to the flash.
   The old values are printed on the serial port (115200 baud) before.
-* **WLAN-Update (hold 2s)**: see [Update over Wi-Fi](#update-over-wi-fi). Press `Save` before, unsaved values are lost.
+* **Wi-Fi update (hold 2s)**: see [Update over Wi-Fi](#update-over-wi-fi). Press `Save` before, unsaved values are lost.
 * `0°` is 1500 us for all 18 servos. In older versions it was 1550 us for the thigh and 1400 us for body and foot:
   after updating a robot that was assembled with an older version, mount the servo arms again and recalibrate.
 * The tested MG92B have no end stop. At 520 us they jump the long way round, at 2500 us they still hold. The
@@ -251,6 +255,7 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
 ### Changes in this fork
 
 * Joystick control with real-time insect-like gait (wave / tetrapod, optional tripod), curves, sideways walking
+  by a slider that can be combined with the stick
 * Slow stand up after power on from a stretched pose, lie down with servos off by button
 * Body height adjustable from the remote, also while walking
 * Attack gesture with the front legs
@@ -276,8 +281,8 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
 * Required package
     * numpy: `pip3 install numpy`
 
-The generated `movement_table.h` contains the pose buttons (RotateX/Y/Z, Twist). Walking with the joystick does not
-use tables (see `gait.cpp`), so the scripts for walking (`forward.py`, `turnleft.py`, ...) are not part of the default
+The generated `movement_table.h` contains the poses of the buttons Pitch, Roll, Circle and Twist (`rotatex`,
+`rotatey`, `rotatez`, `twist`). Walking with the joystick does not use tables (see `gait.cpp`), so the scripts for walking (`forward.py`, `turnleft.py`, ...) are not part of the default
 output. `--paths <name> ...` selects other scripts; a new pose also needs an entry in `movement.h` and `movements.cpp`.
 
 Run it in `software/pathTool/src` and write directly into the firmware folder:

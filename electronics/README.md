@@ -113,7 +113,7 @@ They also provide instructions of generating necessary Gerber files at http://su
   on the servo supply of this robot. The LinkIt must not get more than 5 V.
 * Plug and unplug servos only with the power off.
 * The outputs of the PCA9685 are always enabled in hardware (/OE is pulled to GND). Only the firmware can switch the
-  servos off, which it does after "Ablegen / Auf" (lie down).
+  servos off, which it does after "Lie down / Up".
 
 ## Servo Connection
 

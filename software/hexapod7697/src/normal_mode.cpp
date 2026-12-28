@@ -21,46 +21,53 @@ namespace {
   const uint32_t kUpdateHold = 2000;
 
   //
-  // UI layout (6 x 7 grid, portrait)
+  // UI layout (12 x 14 grid, portrait)
   //
-  //   RotateX   RotateY    RotateZ
-  //   Twist     Seitwärts  Ablegen / Auf
-  //   Tiefer    Angriff    Höher
-  //   +-----------------------------+
-  //   |          Joystick           |
-  //   |   up/down: forward/back     |
-  //   |   left/right: steer         |
-  //   |   (or sideways if switched) |
-  //   +-----------------------------+
-  //   Version        |     WLAN-Update
+  //   Version        |   Wi-Fi update
+  //   Pitch  | Roll  | Circle | Twist
+  //   Lie down / Up  |         Attack
+  //   +--------------------+  Higher
+  //   |      Joystick      |
+  //   | up/down: fwd/back  |
+  //   | left/right: steer  |
+  //   +--------------------+   Lower
+  //   <-------- Sideways -------->
   //
+  const int kGridWidth = 12;
+  const int kGridHeight = 14;
+
   LRemoteJoyStick stick;
-  LRemoteSwitch switchSideways;
 
   // Poses, played while the button is held. The id is the movement. If more
   // than one is pressed, the first one is played.
   Button poseButtons[] = {
-    {hexapod::MOVEMENT_ROTATEX, "RotateX", 0, 0, 2, 1, RC_YELLOW},
-    {hexapod::MOVEMENT_ROTATEY, "RotateY", 2, 0, 2, 1, RC_YELLOW},
-    {hexapod::MOVEMENT_ROTATEZ, "RotateZ", 4, 0, 2, 1, RC_YELLOW},
-    {hexapod::MOVEMENT_TWIST, "Twist", 0, 1, 2, 1, RC_YELLOW},
+    {hexapod::MOVEMENT_ROTATEX, "Pitch", 0, 1, 3, 2, RC_YELLOW},
+    {hexapod::MOVEMENT_ROTATEY, "Roll", 3, 1, 3, 2, RC_YELLOW},
+    {hexapod::MOVEMENT_ROTATEZ, "Circle", 6, 1, 3, 2, RC_YELLOW},
+    {hexapod::MOVEMENT_TWIST, "Twist", 9, 1, 3, 2, RC_YELLOW},
   };
 
   // the other buttons are used directly, not by their id
   const int kNoId = -1;
 
   // lie down and switch the servos off, press again to stand up
-  Button buttonRest(kNoId, "Ablegen / Auf", 4, 1, 2, 1, RC_ORANGE);
+  Button buttonRest(kNoId, "Lie down / Up", 0, 3, 6, 2, RC_ORANGE);
 
   // body height, moves while the button is held
-  Button buttonLower(kNoId, "Tiefer", 0, 2, 2, 1, RC_BLUE);
-  Button buttonHigher(kNoId, "Höher", 4, 2, 2, 1, RC_BLUE);
+  Button buttonLower(kNoId, "Lower", 9, 9, 3, 3, RC_BLUE);
+  Button buttonHigher(kNoId, "Higher", 9, 5, 3, 3, RC_BLUE);
+
+  // Sideways slider, also together with the stick. It is a joystick, only
+  // left/right is used: a joystick goes back to the center when released, an
+  // LRemote slider would stay and the hexapod would walk on. The web remote
+  // draws a wide, flat joystick as a slider.
+  LRemoteJoyStick stickSide;
 
   // attack gesture with the front legs, once per press
-  Button buttonAttack(kNoId, "Angriff", 2, 2, 2, 1, RC_ORANGE);
+  Button buttonAttack(kNoId, "Attack", 6, 3, 6, 2, RC_ORANGE);
 
-  Label labelVersion(FIRMWARE_VERSION, 0, 6, 3, 1);
-  Button buttonUpdate(kNoId, "WLAN-Update (2s)", 3, 6, 3, 1, RC_BLUE);
+  Label labelVersion(FIRMWARE_VERSION, 0, 0, 6, 1);
+  Button buttonUpdate(kNoId, "Wi-Fi update (2s)", 6, 0, 6, 1, RC_GREY);
 
   ButtonGroup buttons;
 
@@ -68,7 +75,7 @@ namespace {
   // (LRemote keeps the last received value)
   int stickX = 0;     // -100..100, + right
   int stickY = 0;     // -100..100, + up
-  bool sideways = false;
+  int sideX = 0;      // -100..100, + right
 
   // detects the start of a press
   class PressEdge {
@@ -102,7 +109,7 @@ namespace {
     updateEdge.reset();
     stickX = 0;
     stickY = 0;
-    sideways = false;   // the app shows the switch "off" after reconnecting
+    sideX = 0;
   }
 
   void readControls() {
@@ -114,14 +121,14 @@ namespace {
       stickY = d.y;
     }
 
-    if (switchSideways.isValueChanged())
-      sideways = switchSideways.getValue() == 1;
+    if (stickSide.isValueChanged())
+      sideX = stickSide.getValue().x;
   }
 
   // Update over Wi-Fi, button held for 2 s: lie down, then restart. The
   // PCA9685 keeps the servos where they are during the restart, but the new
   // start would throw the standing hexapod.
-  // Standing up again ("Ablegen / Auf") cancels it.
+  // Standing up again ("Lie down / Up") cancels it.
   void handleUpdateButton() {
     const bool pressed = buttonUpdate.pressed();
     if (updateEdge.started(pressed)) {
@@ -133,7 +140,7 @@ namespace {
 
     updateHandled = true;
     if (!wifi_update_configured()) {
-      labelVersion.updateText("no WLAN config");
+      labelVersion.updateText("no WiFi config");
       return;
     }
     labelVersion.updateText("Update ...");
@@ -177,17 +184,15 @@ namespace {
   // turns the front to the right: forward, backward and on the spot. So the
   // turning direction never changes while walking (stick back-right: the rear
   // moves to the left).
-  // With "Seitwärts" switched on, left/right walks sideways instead.
+  // The slider adds a sideways movement. The gait limits the speed of the
+  // combined movement.
   //
-  hexapod::WalkCommand stickToCommand() {
+  hexapod::WalkCommand walkCommand() {
     hexapod::WalkCommand cmd;
-    const float x = shapeAxis(stickX);
 
     cmd.forward = shapeAxis(stickY);
-    if (sideways)
-      cmd.strafe = x;
-    else
-      cmd.turn = -x;    // stick right = turn right = clockwise = negative turn
+    cmd.turn = -shapeAxis(stickX);    // stick right = turn right = clockwise = negative turn
+    cmd.strafe = shapeAxis(sideX);
     return cmd;
   }
 
@@ -216,18 +221,18 @@ namespace {
 void normal_setup() {
   LRemote.setName("Hexapod");
   LRemote.setOrientation(RC_PORTRAIT);
-  LRemote.setGrid(6, 7);
+  LRemote.setGrid(kGridWidth, kGridHeight);
 
-  switchSideways.setText("Seitwärts");
-  switchSideways.setPos(2, 1);
-  switchSideways.setSize(2, 1);
-  switchSideways.setColor(RC_BLUE);
-
-  stick.setPos(0, 3);
-  stick.setSize(6, 3);
+  stick.setPos(0, 5);
+  stick.setSize(9, 7);
   stick.setColor(RC_GREEN);
 
-  LRemote_addControls({&switchSideways, &stick});
+  stickSide.setText("Sideways");
+  stickSide.setPos(0, 12);
+  stickSide.setSize(12, 2);
+  stickSide.setColor(RC_BLUE);
+
+  LRemote_addControls({&stick, &stickSide});
   for (auto &button : poseButtons) {
     LRemote.addControl(button);
     buttons.addControls({&button});
@@ -271,7 +276,7 @@ void normal_loop() {
 
     height = (buttonHigher.pressed() ? 1 : 0) - (buttonLower.pressed() ? 1 : 0);
     pose = pressedPose();
-    walk = stickToCommand();
+    walk = walkCommand();
   }
 
   Hexapod.moveHeight(height);

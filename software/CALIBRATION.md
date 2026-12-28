@@ -91,7 +91,7 @@ The cause was not found. Set the offsets of both joints again after such a swap.
 1. Support the body so that all legs can move freely, also downward.
 2. Switch on **without** the USR button. The legs stretch out (fast), move inward, push down and go to the standing
    position. This takes about 11 s, see [Start up](README.md#start-up).
-3. Press `Ablegen / Auf`. The legs go back to the stretched pose. After that they must be loose.
+3. Press `Lie down / Up`. The legs go back to the stretched pose. After that they must be loose.
 4. Only then put the robot on the floor.
 
 Switch off immediately if a leg hits something or a servo hums.

@@ -130,7 +130,7 @@ namespace {
     case kIdUpdate:
       // restarts the board if Wi-Fi is configured, see wifi_update.h
       if (heldLongEnough(event) && !wifi_update_request())
-        setting_ui_show_status("no WLAN config");
+        setting_ui_show_status("no WiFi config");
       return;
     }
     showServo();

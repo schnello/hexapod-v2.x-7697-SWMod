@@ -7,8 +7,8 @@ Like the original app, it loads the layout (buttons, switches, sliders, joystick
 from the robot.
 
 With the current firmware, normal mode shows a **joystick** (forward/backward, steering), the
-**"Seitwärts"** (sideways) switch, the pose buttons (RotateX/Y/Z, Twist), **"Ablegen / Auf"** (lie down / get up),
-**"Tiefer" / "Höher"** (body lower / higher), **"Angriff"** (attack gesture) and **"WLAN-Update"** –
+**"Sideways"** slider (returns to the center when released), the pose buttons (Pitch, Roll, Circle, Twist), **"Lie down / Up"**,
+**"Lower" / "Higher"** (body height), **"Attack"** (gesture) and **"Wi-Fi update"** –
 see [software/README.md](../../software/README.md#normal-mode-ui) for how to control the hexapod.
 Calibration mode shows the settings of the selected servo and an overview of all 18 offsets, see
 [software/CALIBRATION.md](../../software/CALIBRATION.md).
@@ -18,7 +18,7 @@ Calibration mode shows the settings of the selected servo and an overview of all
 1. Open the page via **HTTPS**, e.g. with GitHub Pages:
    `https://<github-user>.github.io/<repo>/remote/`
    (GitHub → Settings → Pages → branch `master`, folder `/docs`).
-2. Switch on the hexapod, tap **"Verbinden"** (connect) and select "Hexapod".
+2. Switch on the hexapod, tap **"Connect"** and select "Hexapod".
 3. Optional: use **"Add to Home screen"** in the browser menu – the page then behaves like an
    app and also starts offline.
 
@@ -32,7 +32,7 @@ Firefox does not support Web Bluetooth.
 
 To test locally, run `python3 -m http.server` in the folder `docs/remote` and open
 `http://localhost:8000` (localhost counts as a secure context).
-The button **"Demo-Ansicht ohne Roboter"** (demo view without robot) shows the layout without
+The button **"Demo view without robot"** shows the layout without
 sending anything.
 
 ## Safety while driving
@@ -56,7 +56,7 @@ Service `3f60ab39-1710-4456-930c-7e9c9539917e`
 | Characteristic | Content |
 |---|---|
 | `…1711…` | number of controls (int32) |
-| `…1712…` | type per control (uint8: 1 label, 2 button, 3 round button, 4 switch, 5 slider, 6 joystick) |
+| `…1712…` | type per control (uint8: 1 label, 2 button, 3 round button, 4 switch, 5 slider, 6 joystick; a joystick at least 4 times as wide as high in grid cells is drawn as a slider that returns to the center, y is always 0) |
 | `…1713…` / `…1714…` | grid rows / columns (int32) |
 | `…1715…` | color per control (1 orange, 2 yellow, 3 blue, 4 green, 5 pink, 6 grey) |
 | `…1716…` | frame per control: x, y, width, height (uint8) |

@@ -1,7 +1,7 @@
 {
   "name": "Hexapod Remote",
   "short_name": "Hexapod",
-  "description": "Bluetooth-Fernsteuerung für den Hexapod (LinkIt 7697), Ersatz für die LinkIt Remote App",
+  "description": "Bluetooth remote control for the hexapod (LinkIt 7697), replacement for the LinkIt Remote app",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
