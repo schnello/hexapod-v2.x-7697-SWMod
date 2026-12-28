@@ -69,6 +69,12 @@ namespace {
   Label labelVersion(FIRMWARE_VERSION, 0, 0, 6, 1);
   Button buttonUpdate(kNoId, "Wi-Fi update (2s)", 6, 0, 6, 1, RC_GREY);
 
+  // everything that moves the standing hexapod, greyed out while it does not stand
+  DisabledControls motionControls({
+    &stick, &stickSide, &poseButtons[0], &poseButtons[1], &poseButtons[2], &poseButtons[3],
+    &buttonLower, &buttonHigher, &buttonAttack
+  });
+
   ButtonGroup buttons;
 
   // control states tracked from events, so they can be cleared on disconnect
@@ -238,7 +244,8 @@ void normal_setup() {
     buttons.addControls({&button});
   }
   LRemote_addControls({
-    &buttonRest, &buttonLower, &buttonHigher, &buttonAttack, &labelVersion, &buttonUpdate
+    &buttonRest, &buttonLower, &buttonHigher, &buttonAttack, &labelVersion, &buttonUpdate,
+    &motionControls
   });
   buttons.addControls({
     &buttonRest, &buttonLower, &buttonHigher, &buttonAttack, &buttonUpdate
@@ -282,6 +289,7 @@ void normal_loop() {
   Hexapod.moveHeight(height);
   Hexapod.process(pose, walk, elapsedSinceLastUpdate(start));
   processUpdate();
+  motionControls.setDisabled(!Hexapod.standing());
 
   const uint32_t spent = millis() - start;
   if (spent < (uint32_t)hexapod::config::movementInterval)

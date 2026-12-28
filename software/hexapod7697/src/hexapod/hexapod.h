@@ -28,6 +28,9 @@ namespace hexapod {
         bool wantsUp() const { return posture_.wantsUp(); }
         // lying with the servos switched off
         bool lying() const { return posture_.state() == Posture::OFF && !posture_.wantsUp(); }
+        // standing and not about to lie down: only then walking, poses, body
+        // height and the attack gesture are possible
+        bool standing() const { return posture_.state() == Posture::STANDING && posture_.wantsUp(); }
 
         // Attack gesture with the front legs, played once. If the hexapod
         // walks, it stops first. Ignored while it does not stand.

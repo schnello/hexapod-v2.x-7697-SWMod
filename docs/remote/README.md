@@ -63,5 +63,5 @@ Service `3f60ab39-1710-4456-930c-7e9c9539917e`
 | `…1717…` | texts, separated by `\n` |
 | `5d7a63ff-…` | config per control: 4 × int16 (slider: min, max, init) |
 | `b5d2ff7b-…` | **write event**: `seq, index, event, 0, data_lo, data_hi` (event 1 = down, 2 = up, 3 = value; joystick value: x in the high byte, y in the low byte, -100..100) |
-| `e4b1ddfe-…` | **label update (notify)**: `index, length, text\0` |
+| `e4b1ddfe-…` | **label update (notify)**: `index, length, text\0`. A label with the text `#off:<hex>` is not shown, it lists the disabled controls (bit n = control n); they are greyed out and take no input |
 | `ae73266e-…` | protocol version (4) |

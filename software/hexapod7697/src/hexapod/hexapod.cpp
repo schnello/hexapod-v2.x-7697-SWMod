@@ -38,7 +38,7 @@ namespace hexapod {
     }
 
     void HexapodClass::attack() {
-        if (posture_.state() == Posture::STANDING && posture_.wantsUp() && !gesture_.active())
+        if (standing() && !gesture_.active())
             attackRequested_ = true;
     }
 

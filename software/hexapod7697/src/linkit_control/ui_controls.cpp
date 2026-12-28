@@ -55,6 +55,19 @@ void ButtonGroup::reset() {
   active_ = nullptr;
 }
 
+void DisabledControls::setDisabled(bool disabled) {
+  if (disabled == disabled_)
+    return;
+  disabled_ = disabled;
+
+  uint32_t mask = 0;
+  if (disabled) {
+    for (auto control : controls_)
+      mask |= (uint32_t)1 << control->m_controlIndex;
+  }
+  updateText("#off:" + String(mask, HEX));
+}
+
 void LRemote_addControls(const std::vector<LRemoteUIControl *> &controls) {
   for (auto control : controls)
     LRemote.addControl(*control);

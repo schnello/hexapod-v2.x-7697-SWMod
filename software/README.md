@@ -152,7 +152,8 @@ The LRemote app is no longer available for current phones. Use the browser based
   let the tilt go round in a circle, turn the body left / right. If the hexapod is walking, it first puts its feet down.
 * **Lie down / Up**: lie down with stretched legs and switch the servos off, press again to stand up.
   A press during the move turns it around. If the hexapod is walking, it stops first.
-  While it lies, stick and poses have no effect.
+  While it does not stand (lying, lying down, getting up), the web remote greys out the stick, the slider, the poses,
+  `Lower` / `Higher` and `Attack`; the firmware ignores them.
 * **Lower / Higher**: moves the body slowly while held, 10 mm down to 25 mm up from the standby
   height, also while walking. The feet stay where they are. Away from the standby height the steps get shorter and
   walking slower (about 55 mm/s at the bottom, 60 mm/s at the top). Poses and lying down go back to the standby

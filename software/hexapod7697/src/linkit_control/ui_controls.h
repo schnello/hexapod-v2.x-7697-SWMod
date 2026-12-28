@@ -43,6 +43,26 @@ private:
 };
 
 //
+// Tells the web remote which controls are disabled (greyed out, no input).
+// LRemote has no function for this, so it is sent as the text of a label that
+// the web remote does not show: "#off:" and a hex number, bit n = control n in
+// the order of LRemote.addControl(). As a label text it is also correct after
+// reconnecting. Not more than 32 controls.
+//
+class DisabledControls : public Label {
+public:
+  explicit DisabledControls(const std::vector<LRemoteUIControl *> &controls)
+    : Label("#off:0", 0, 0, 0, 0), controls_(controls) {}
+
+  // after LRemote.begin(), sends only changes
+  void setDisabled(bool disabled);
+
+private:
+  std::vector<LRemoteUIControl *> controls_;
+  bool disabled_ = false;
+};
+
+//
 // Reads the events of several buttons. Use either
 //   update()  and Button::pressed(): any number of buttons at the same time
 //   process() and a callback:        one button at a time, with auto-repeat
