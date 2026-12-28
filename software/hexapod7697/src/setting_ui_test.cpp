@@ -51,6 +51,9 @@ void setting_ui_show_angle(int angle, int us) {
   labelResult.updateText(String(angle) + "° " + us + "us");
 }
 
+void setting_ui_show_battery(const String &) {
+}
+
 void setting_ui_show_status(const char *text) {
   labelVersion.updateText(text);
 }

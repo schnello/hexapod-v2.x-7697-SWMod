@@ -2,6 +2,7 @@
 
 #include "setting_mode.h"
 #include "setting_ui.h"
+#include "battery.h"
 #include "wifi_update.h"
 #include "hexapod/config.h"
 #include "hexapod/hexapod.h"
@@ -24,7 +25,7 @@ namespace {
 
   // Pose in which the normal mode starts after power on (stretched, see
   // kRestReach / kRestZ in config.h; rounded to 1 degree).
-  const int kStartPose[kJointCount] = {0, 15, 59};        // body, thigh, foot
+  const int kStartPose[kJointCount] = {0, 20, 59};        // body, thigh, foot
 
   // hold time of the reset and update button, in auto-repeat events (500 ms each)
   const int kHoldCount = 4;
@@ -45,6 +46,10 @@ namespace {
   bool starting = true;
   uint32_t startTime = 0;
   uint32_t lastMove = 0;
+
+  const uint32_t kBatteryShowInterval = 500;    // ms
+  uint32_t batteryShown = 0;
+  Battery::Value batteryValue = Battery::ALL;   // shown and adjusted
 
   hexapod::Calibration &calibration() {
     return hexapod::Hexapod.calibration();
@@ -97,6 +102,38 @@ namespace {
     }
   }
 
+  // Off: "Battery off", total voltage only: "7.84 V", with cells:
+  // "Total 7.84 V", "Cell 1 3.92 V", "Cell 2 3.92 V" (selected by a button).
+  // "?": not a possible value
+  void showBattery() {
+    static const char *const kNames[Battery::VALUE_COUNT] = {"Total ", "Cell 1 ", "Cell 2 "};
+    String text = "Battery off";
+    if (battery.enabled()) {
+      const bool cells = battery.mode() == Battery::CELLS;
+      text = String(cells ? kNames[batteryValue] : "") + Battery::text(battery.millivolt(batteryValue), 2) + " V";
+      if (battery.state() == Battery::UNKNOWN || (cells && !battery.cellsValid()))
+        text += " ?";
+    }
+    setting_ui_show_battery(text);
+  }
+
+  // off -> total -> cells -> off
+  void nextBatteryMode() {
+    const auto mode = static_cast<Battery::Mode>((battery.mode() + 1) % Battery::MODE_COUNT);
+    battery.setMode(mode);
+    batteryValue = Battery::ALL;
+    battery.process();    // first value
+  }
+
+  // measures only, the hexapod does not lie down in this mode
+  void processBattery() {
+    battery.process();
+    if (millis() - batteryShown >= kBatteryShowInterval) {
+      batteryShown = millis();
+      showBattery();
+    }
+  }
+
   // true once, when the button is held for 2 s
   bool heldLongEnough(ButtonGroup::Event event) {
     holdCount = event == ButtonGroup::DOWN ? 0 : holdCount + 1;
@@ -120,7 +157,29 @@ namespace {
     case kIdOffsetUp:       changeCalibration(curOffset + 1, curScale); break;
     case kIdScaleDown:      changeCalibration(curOffset, curScale - 1); break;
     case kIdScaleUp:        changeCalibration(curOffset, curScale + 1); break;
-    case kIdSave:           calibration().save(); break;
+    case kIdSave:
+      if (event == ButtonGroup::DOWN) {
+        calibration().save();
+        battery.save();
+      }
+      break;
+    case kIdBatteryMode:
+      if (event == ButtonGroup::DOWN) {
+        nextBatteryMode();
+        showBattery();
+      }
+      return;
+    case kIdBatteryValue:
+      if (event == ButtonGroup::DOWN && battery.mode() == Battery::CELLS) {
+        batteryValue = static_cast<Battery::Value>((batteryValue + 1) % Battery::VALUE_COUNT);
+        showBattery();
+      }
+      return;
+    case kIdBatteryDown:
+    case kIdBatteryUp:
+      battery.adjust(batteryValue, id == kIdBatteryUp ? 1 : -1);
+      showBattery();
+      return;
     case kIdReset:
       // deletes the calibration of all servos: only after holding the button
       if (!heldLongEnough(event))
@@ -218,6 +277,7 @@ void setting_setup() {
   showServo();
   for (int leg = 0; leg < kLegCount; leg++)
     showOffsets(leg);
+  showBattery();
 
   startServos();
 
@@ -238,6 +298,7 @@ void setting_loop() {
   delay(15);
 
   processServos();
+  processBattery();
 
   // Process the incoming BLE write request
   // and translate them to control events

@@ -1,6 +1,7 @@
 #include <Arduino.h>
 
 #include "normal_mode.h"
+#include "battery.h"
 #include "wifi_update.h"
 #include "hexapod/config.h"
 #include "hexapod/hexapod.h"
@@ -28,10 +29,13 @@ namespace {
   //   Lie down / Up  |         Attack
   //   +--------------------+  Higher
   //   |      Joystick      |
-  //   | up/down: fwd/back  |
+  //   | up/down: fwd/back  |   Look
   //   | left/right: steer  |
   //   +--------------------+   Lower
   //   <-------- Sideways -------->
+  //
+  // With the battery monitor (optional) the first row is
+  //   Version  |  Battery  |  Wi-Fi update
   //
   const int kGridWidth = 12;
   const int kGridHeight = 14;
@@ -54,8 +58,12 @@ namespace {
   Button buttonRest(kNoId, "Lie down / Up", 0, 3, 6, 2, RC_ORANGE);
 
   // body height, moves while the button is held
-  Button buttonLower(kNoId, "Lower", 9, 9, 3, 3, RC_BLUE);
-  Button buttonHigher(kNoId, "Higher", 9, 5, 3, 3, RC_BLUE);
+  Button buttonLower(kNoId, "Lower", 9, 10, 3, 2, RC_BLUE);
+  Button buttonHigher(kNoId, "Higher", 9, 5, 3, 2, RC_BLUE);
+
+  // Switches Look on and off: joystick and slider tilt and turn the body
+  // instead of walking.
+  Button buttonLook(kNoId, "Look", 9, 7, 3, 3, RC_PINK);
 
   // Sideways slider, also together with the stick. It is a joystick, only
   // left/right is used: a joystick goes back to the center when released, an
@@ -69,10 +77,16 @@ namespace {
   Label labelVersion(FIRMWARE_VERSION, 0, 0, 6, 1);
   Button buttonUpdate(kNoId, "Wi-Fi update (2s)", 6, 0, 6, 1, RC_GREY);
 
+  // Only added if the battery monitor is switched on. Added last: the other
+  // controls keep their index.
+  Label labelBattery("", 4, 0, 3, 1, RC_PINK);
+  const uint32_t kBatteryShowInterval = 1000;   // ms
+  uint32_t batteryShown = 0;
+
   // everything that moves the standing hexapod, greyed out while it does not stand
   DisabledControls motionControls({
     &stick, &stickSide, &poseButtons[0], &poseButtons[1], &poseButtons[2], &poseButtons[3],
-    &buttonLower, &buttonHigher, &buttonAttack
+    &buttonLower, &buttonHigher, &buttonLook, &buttonAttack
   });
 
   ButtonGroup buttons;
@@ -82,6 +96,12 @@ namespace {
   int stickX = 0;     // -100..100, + right
   int stickY = 0;     // -100..100, + up
   int sideX = 0;      // -100..100, + right
+
+  bool lookOn = false;
+
+  // After Look the hexapod must not walk off with a stick that is still
+  // deflected: walking is possible again when stick and slider were released.
+  bool walkLocked = false;
 
   // detects the start of a press
   class PressEdge {
@@ -99,6 +119,7 @@ namespace {
 
   PressEdge restEdge;
   PressEdge attackEdge;
+  PressEdge lookEdge;
   PressEdge updateEdge;
 
   bool updateHandled = false;     // this press has already been used
@@ -108,14 +129,26 @@ namespace {
   bool wasConnected = false;
   uint32_t lastUpdate = 0;
 
+  // While Look is on, "Look on" replaces the version. The web remote then
+  // highlights the button with this name.
+  void setLook(bool on) {
+    if (on == lookOn)
+      return;
+    lookOn = on;
+    labelVersion.updateText(on ? "Look on" : FIRMWARE_VERSION);
+  }
+
   void resetControls() {
+    setLook(false);
     buttons.reset();
     restEdge.reset();
     attackEdge.reset();
+    lookEdge.reset();
     updateEdge.reset();
     stickX = 0;
     stickY = 0;
     sideX = 0;
+    walkLocked = false;
   }
 
   void readControls() {
@@ -149,6 +182,7 @@ namespace {
       labelVersion.updateText("no WiFi config");
       return;
     }
+    setLook(false);
     labelVersion.updateText("Update ...");
     Hexapod.lieDown();
     updatePending = true;
@@ -166,6 +200,43 @@ namespace {
       updatePending = false;
       if (!wifi_update_request())   // restarts
         labelVersion.updateText("Update failed");
+    }
+  }
+
+  // Total voltage or both cells ("3.9/3.9 V"). Too low: total or weaker cell.
+  // The web remote shows a text that starts with "LOW" or "EMPTY" in red.
+  void showBattery() {
+    const int all = battery.millivolt(Battery::ALL);
+    const int cell1 = battery.millivolt(Battery::CELL1);
+    const int cell2 = battery.millivolt(Battery::CELL2);
+    const bool cells = battery.cellsValid();
+
+    String text;
+    if (battery.state() == Battery::UNKNOWN)
+      text = "Battery ?";
+    else if (battery.state() == Battery::EMPTY)
+      text = "EMPTY";
+    else if (battery.state() == Battery::LOW_VOLTAGE)
+      text = "LOW " + Battery::text(cells ? battery.weakerCell() : all, 1) + " V";
+    else if (cells)
+      text = Battery::text(cell1, 1) + "/" + Battery::text(cell2, 1) + " V";
+    else if (battery.mode() == Battery::CELLS)
+      text = "Cells ?";     // only the total voltage is watched
+    else
+      text = Battery::text(all, 1) + " V";
+    if (text != labelBattery.m_text)
+      labelBattery.updateText(text);
+  }
+
+  // also without connection: an empty battery must not be discharged further
+  void processBattery() {
+    if (!battery.enabled())
+      return;
+    if (battery.process())
+      Hexapod.lieDown();
+    if (millis() - batteryShown >= kBatteryShowInterval) {
+      batteryShown = millis();
+      showBattery();
     }
   }
 
@@ -199,6 +270,19 @@ namespace {
     cmd.forward = shapeAxis(stickY);
     cmd.turn = -shapeAxis(stickX);    // stick right = turn right = clockwise = negative turn
     cmd.strafe = shapeAxis(sideX);
+    return cmd;
+  }
+
+  // Look: stick up/down = front up/down, left/right = turn the body, slider =
+  // lean to this side. The feet stay where they are.
+  hexapod::LookCommand lookCommand() {
+    hexapod::LookCommand cmd;
+    cmd.active = lookOn;
+    if (cmd.active) {
+      cmd.up = shapeAxis(stickY);
+      cmd.right = shapeAxis(stickX);
+      cmd.lean = shapeAxis(sideX);
+    }
     return cmd;
   }
 
@@ -244,11 +328,17 @@ void normal_setup() {
     buttons.addControls({&button});
   }
   LRemote_addControls({
-    &buttonRest, &buttonLower, &buttonHigher, &buttonAttack, &labelVersion, &buttonUpdate,
+    &buttonRest, &buttonLower, &buttonHigher, &buttonLook, &buttonAttack, &labelVersion, &buttonUpdate,
     &motionControls
   });
+  if (battery.enabled()) {
+    labelVersion.setSize(4, 1);
+    buttonUpdate.setPos(7, 0);
+    buttonUpdate.setSize(5, 1);
+    LRemote.addControl(labelBattery);
+  }
   buttons.addControls({
-    &buttonRest, &buttonLower, &buttonHigher, &buttonAttack, &buttonUpdate
+    &buttonRest, &buttonLower, &buttonHigher, &buttonLook, &buttonAttack, &buttonUpdate
   });
 
   LRemote.begin();
@@ -263,6 +353,7 @@ void normal_loop() {
 
   auto pose = hexapod::MOVEMENT_STANDBY;
   hexapod::WalkCommand walk;
+  hexapod::LookCommand look;
   int height = 0;
 
   const bool connected = LRemote.connected();
@@ -283,12 +374,27 @@ void normal_loop() {
 
     height = (buttonHigher.pressed() ? 1 : 0) - (buttonLower.pressed() ? 1 : 0);
     pose = pressedPose();
+
+    // everything else that moves the body ends Look
+    if (lookEdge.started(buttonLook.pressed()))
+      setLook(!lookOn);
+    if (buttonAttack.pressed() || pose != hexapod::MOVEMENT_STANDBY || !Hexapod.standing())
+      setLook(false);
+    look = lookCommand();
     walk = walkCommand();
+    if (look.active)
+      walkLocked = true;
+    else if (walk.isZero())
+      walkLocked = false;
+    if (walkLocked)
+      walk = hexapod::WalkCommand();
   }
 
   Hexapod.moveHeight(height);
+  Hexapod.look(look);
   Hexapod.process(pose, walk, elapsedSinceLastUpdate(start));
   processUpdate();
+  processBattery();
   motionControls.setDisabled(!Hexapod.standing());
 
   const uint32_t spent = millis() - start;

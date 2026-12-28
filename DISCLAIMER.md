@@ -21,7 +21,8 @@ This is a private hobby project, not a product. It is published so that others c
 * **It moves on its own.** All legs move right after power on, the first move is fast. Keep fingers, hair, cables and
   faces away. Put the robot on the floor, not on a table.
 * **LiPo batteries can burn or explode** if they are short-circuited, damaged, overcharged or deeply discharged.
-  The firmware does not monitor the battery. Charge only with a suitable charger and never unattended.
+  Without the optional battery monitor the firmware does not watch the battery. With it, it only sees the total
+  voltage (the single cells only if the balance plug is connected, too), and it cannot switch the battery off: always unplug the battery after use. Charge only with a suitable charger and never unattended.
 * **Check the voltages** with a multimeter before you connect the controller and the servos.
   Plug and unplug servos only with the power off.
 * **Servos can overheat** when they are blocked or overloaded. If a servo hums or gets hot, switch off.
@@ -60,7 +61,8 @@ bauen können.
 * **Er bewegt sich von selbst.** Direkt nach dem Einschalten bewegen sich alle Beine, die erste Bewegung ist schnell.
   Finger, Haare, Kabel und Gesicht fernhalten. Den Roboter auf den Boden stellen, nicht auf einen Tisch.
 * **LiPo-Akkus können brennen oder explodieren**, wenn sie kurzgeschlossen, beschädigt, überladen oder tiefentladen
-  werden. Die Firmware überwacht den Akku nicht. Nur mit einem geeigneten Ladegerät und nie unbeaufsichtigt laden.
+  werden. Ohne die optionale Batterieüberwachung achtet die Firmware nicht auf den Akku. Mit ihr sieht sie nur die
+  Gesamtspannung (die einzelnen Zellen nur, wenn auch der Balancer-Stecker angeschlossen ist), und sie kann den Akku nicht abschalten: Akku nach Gebrauch immer abstecken. Nur mit einem geeigneten Ladegerät und nie unbeaufsichtigt laden.
 * **Spannungen mit dem Multimeter prüfen**, bevor Controller und Servos angeschlossen werden.
   Servos nur stromlos an- und abstecken.
 * **Servos können überhitzen**, wenn sie blockiert oder überlastet sind. Brummt ein Servo oder wird er heiß: ausschalten.

@@ -77,7 +77,7 @@ namespace hexapod {
         const float step = smoothstep((float)(t - stepStart) / kRestStepDuration);
 
         const float reach = mix(mix(kRestReach, kRestFootReach, pull), kStandReach, step);
-        const float z = mix(kRestZ, kStandZ, rise) + kRestStepLift * std::sin(kPi * step);
+        const float z = mix(mix(kRestZ, kRestFootZ, pull), kStandZ, rise) + kRestStepLift * std::sin(kPi * step);
 
         return Point3D(kLegRootToJoint1 + reach, 0, z);
     }

@@ -4,6 +4,8 @@
 #include "math_util.h"
 #include "servo.h"
 
+#include <cmath>
+
 namespace hexapod {
 
     HexapodClass Hexapod;
@@ -54,7 +56,7 @@ namespace hexapod {
         // lie down: first end walking or a pose in the standby position
         attackRequested_ = false;
         processStanding(MOVEMENT_STANDBY, WalkCommand(), elapsed);
-        if (inStandby() && !gesture_.active() && height_ == 0)
+        if (inStandby() && !gesture_.active() && height_ == 0 && level())
             processPosture(elapsed);
     }
 
@@ -82,12 +84,15 @@ namespace hexapod {
             return;
         }
 
-        if (attackRequested_)
+        // everything else waits until the body is level again
+        updateLook(mode == MOVEMENT_STANDBY && !attackRequested_ && posture_.wantsUp(), elapsed);
+        if (attackRequested_ || look_.active || !level())
             mode = MOVEMENT_STANDBY;
 
         // table movements (poses like rotate / twist) have priority,
         // the stick only walks while no such movement is requested
-        const bool wantWalk = mode == MOVEMENT_STANDBY && !walk.isZero() && !attackRequested_;
+        const bool wantWalk = mode == MOVEMENT_STANDBY && !walk.isZero() && !attackRequested_
+            && !look_.active && level();
 
         // the poses are made for the standby height, wait until it is reached
         updateHeight(mode != MOVEMENT_STANDBY || attackRequested_ || !posture_.wantsUp(), elapsed);
@@ -99,7 +104,7 @@ namespace hexapod {
             // feet back to the neutral position and then reports idle
             processWalking(wantWalk ? walk : WalkCommand(), elapsed);
         }
-        else if (attackRequested_ && inStandby() && height_ == 0) {
+        else if (attackRequested_ && inStandby() && height_ == 0 && level()) {
             attackRequested_ = false;
             gesture_.start();
         }
@@ -157,11 +162,52 @@ namespace hexapod {
         gait_.setHeight(height_);
     }
 
+    // allowed: false = back to level
+    void HexapodClass::updateLook(bool allowed, int elapsed) {
+        float x = 0, y = 0, z = 0;
+        if (allowed && look_.active && inStandby()) {
+            // less tilt near the lowest and the highest body height
+            float tilt = config::kLookTilt;
+            if (height_ < 0)
+                tilt += 0.4f * height_;
+            else if (height_ > 10)
+                tilt -= 0.2f * (height_ - 10);
+
+            const float amount = std::sqrt(look_.up * look_.up + look_.lean * look_.lean);
+            if (amount > 1)
+                tilt /= amount;
+            x = tilt * look_.up;
+            y = tilt * look_.lean;
+            z = -config::kLookTurn * clamp(look_.right, -1, 1);
+        }
+        const float step = config::kLookSpeed * elapsed / 1000;
+        tiltX_ = approach(tiltX_, x, step);
+        tiltY_ = approach(tiltY_, y, step);
+        turnZ_ = approach(turnZ_, z, step);
+    }
+
     void HexapodClass::moveLegs(const Locations& locations) {
         // body higher = all feet lower
         const Point3D offset(0, 0, height_);
-        for (int i = 0; i < kLegCount; i++)
-            legs_[i].moveTip(locations.get(i) - offset);
+        if (level()) {
+            for (int i = 0; i < kLegCount; i++)
+                legs_[i].moveTip(locations.get(i) - offset);
+            return;
+        }
+
+        // Body turned by Rz * Rx * Ry = feet turned back the other way
+        const float rad = kPi / 180;
+        const float cx = std::cos(tiltX_ * rad), sx = std::sin(tiltX_ * rad);
+        const float cy = std::cos(tiltY_ * rad), sy = std::sin(tiltY_ * rad);
+        const float cz = std::cos(turnZ_ * rad), sz = std::sin(turnZ_ * rad);
+        for (int i = 0; i < kLegCount; i++) {
+            const Point3D p = locations.get(i) - offset;
+            const float x1 = cz * p.x_ + sz * p.y_;
+            const float y1 = cz * p.y_ - sz * p.x_;
+            const float y2 = cx * y1 + sx * p.z_;
+            const float z2 = cx * p.z_ - sx * y1;
+            legs_[i].moveTip(Point3D(cy * x1 - sy * z2, y2, sy * x1 + cy * z2));
+        }
     }
 
 }

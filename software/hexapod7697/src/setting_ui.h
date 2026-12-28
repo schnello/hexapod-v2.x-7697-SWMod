@@ -21,6 +21,10 @@ enum SettingButton {
   kIdSave = 60,
   kIdReset = 70,
   kIdUpdate = 80,
+  kIdBatteryDown = 90,
+  kIdBatteryUp = 91,
+  kIdBatteryMode = 92,
+  kIdBatteryValue = 93,
 
   // test buttons, all other ids of this group are the angle in degree
   kIdStepDown = 100,
@@ -42,6 +46,9 @@ void setting_ui_show_offsets(int leg, const int offsets[3], bool scaled);
 
 // test angle (degree) and pulse (us)
 void setting_ui_show_angle(int angle, int us);
+
+// voltage or "Battery off"
+void setting_ui_show_battery(const String &text);
 
 // replaces the firmware version
 void setting_ui_show_status(const char *text);

@@ -39,6 +39,9 @@ versions of these two parts.
   A tripod gait (3 legs) is available but switched off to protect the servos.
 * **Slow stand-up** after power on from a stretched pose, **lie down** by button with the servos switched off.
 * **Body height** adjustable from the remote, 10 mm down to 25 mm up, also while walking.
+* **Look**: tilt and turn the body with the joystick while the feet stay on the ground.
+* **Battery monitor** (optional, needs [three additional parts](electronics/README.md#battery-monitor-optional), off by
+  default): shows the voltage, warns and lies down when the battery is empty. With the balance plug it watches both cells.
 * **Gentle on the servos**: at least 4 legs on the ground, limited joint speed, no pulses near the end of the servo range.
   All movements are deliberately slower than in earlier versions, because the servos wore out too quickly.
 * **Stops on connection loss** and does not walk on after reconnecting.

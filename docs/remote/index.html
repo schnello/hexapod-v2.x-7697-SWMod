@@ -62,6 +62,7 @@
   .ctl.off { filter: grayscale(1); opacity: .35; pointer-events: none; }   /* disabled by the robot */
   .btn { cursor: pointer; transition: filter .05s, transform .05s; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
   .btn.down { filter: brightness(.7); transform: scale(.97); }
+  .btn.on { box-shadow: inset 0 0 0 4px #fff; }   /* switched on, see setLabel() */
   .btn.circle { border-radius: 50%; aspect-ratio: 1; margin: auto; height: 100%; max-width: 100%; }
   .label[hidden] { display: none; }
   .label { background: transparent !important; color: var(--muted); text-transform: none; font-weight: 500; }
@@ -69,6 +70,7 @@
   .c1 { background: var(--c1); } .c2 { background: var(--c2); } .c3 { background: var(--c3); }
   .c4 { background: var(--c4); } .c5 { background: var(--c5); } .c6, .c0 { background: var(--c6); }
   .label.c5.boxed { background: #4b2a3b !important; color: #ffc4e0; }
+  .label.boxed.warn.warn { background: #b3261e !important; color: #fff; font-weight: 700; }   /* battery */
 
   .slider { background: var(--panel) !important; flex-direction: column; align-items: stretch; justify-content: center;
     padding: 8px 16px; text-transform: none; gap: 4px; }
@@ -275,10 +277,18 @@ function onUiUpdate(ev) {
 
 // A label "#off:<hex>" is not shown: it holds the disabled controls, bit n = control n
 function setLabel(el, text) {
+  // "<button> on": highlight this button until the text changes
+  const on = /^(.+) on$/.exec(text), before = /^(.+) on$/.exec(el.textContent);
+  if (before) markButton(before[1], false);
+  if (on) markButton(on[1], true);
   const off = /^#off:([0-9a-f]+)$/i.exec(text);
   el.hidden = !!off;
   el.textContent = text;
+  el.classList.toggle('warn', /^(LOW |EMPTY)/.test(text));
   if (off) setDisabled(parseInt(off[1], 16));
+}
+function markButton(text, on) {
+  for (const b of grid.querySelectorAll('.btn')) if (b.textContent.trim() === text) b.classList.toggle('on', on);
 }
 function setDisabled(mask) {
   for (const el of grid.children) {
@@ -480,8 +490,9 @@ const DEMO = { name: 'Hexapod (Demo)', version: 4, cols: 12, rows: 14, controls:
   { type: 2, color: 2, x: 6, y: 1, w: 3, h: 2, text: 'Circle' },
   { type: 2, color: 2, x: 9, y: 1, w: 3, h: 2, text: 'Twist' },
   { type: 2, color: 1, x: 0, y: 3, w: 6, h: 2, text: 'Lie down / Up' },
-  { type: 2, color: 3, x: 9, y: 9, w: 3, h: 3, text: 'Lower' },
-  { type: 2, color: 3, x: 9, y: 5, w: 3, h: 3, text: 'Higher' },
+  { type: 2, color: 3, x: 9, y: 10, w: 3, h: 2, text: 'Lower' },
+  { type: 2, color: 3, x: 9, y: 5, w: 3, h: 2, text: 'Higher' },
+  { type: 2, color: 5, x: 9, y: 7, w: 3, h: 3, text: 'Look' },
   { type: 2, color: 1, x: 6, y: 3, w: 6, h: 2, text: 'Attack' },
   { type: 1, color: 6, x: 0, y: 0, w: 6, h: 1, text: 'FW (Demo)' },
   { type: 2, color: 6, x: 6, y: 0, w: 6, h: 1, text: 'Wi-Fi update (2s)' },
@@ -489,10 +500,14 @@ const DEMO = { name: 'Hexapod (Demo)', version: 4, cols: 12, rows: 14, controls:
 ].map((c, i) => ({ ...c, index: i })) };
 
 // "Lie down / Up" greys out the motion controls, like the robot does
-const DEMO_REST = 6, DEMO_MOTION = 0x3bf;
+const DEMO_REST = 6, DEMO_MOTION = 0x7bf, DEMO_LOWER = 7, DEMO_HIGHER = 8, DEMO_LOOK = 9, DEMO_VERSION = 11;
 let demoLying = false;
 function demoEvent(index, event) {
-  if (index !== DEMO_REST || event !== EVT.DOWN) return;
+  if (event !== EVT.DOWN) return;
+  const label = grid.querySelector(`[data-index="${DEMO_VERSION}"]`);
+  const look = index === DEMO_LOOK && label.textContent !== 'Look on';
+  if (index >= 2 && index !== DEMO_HIGHER && index !== DEMO_LOWER) setLabel(label, look ? 'Look on' : 'FW (Demo)');
+  if (index !== DEMO_REST) return;
   demoLying = !demoLying;
   setDisabled(demoLying ? DEMO_MOTION : 0);
 }

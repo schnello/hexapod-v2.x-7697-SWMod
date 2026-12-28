@@ -17,6 +17,7 @@ Files/Folder | Description |
 src/normal_mode | joystick control (walking) and pose buttons |
 src/setting_mode | calibration, servo test |
 src/setting_ui, src/setting_ui_test | remote layout of the setting mode and of the servo test firmware |
+src/battery | battery monitor (optional hardware, off by default) |
 src/wifi_update | update over Wi-Fi (started by a button in both modes), Wi-Fi settings by the serial port |
 src/linkit_control/ | UI control helper |
 src/hexapod | hexapod class: standing up, walking, poses, body height |
@@ -132,7 +133,7 @@ The LRemote app is no longer available for current phones. Use the browser based
  Lie down / Up   | Attack
 +---------------------+
 |                     |  Higher
-|      Joystick       |
+|      Joystick       |  Look
 |                     |  Lower
 +---------------------+
  <--------- Sideways --------->
@@ -153,17 +154,59 @@ The LRemote app is no longer available for current phones. Use the browser based
 * **Lie down / Up**: lie down with stretched legs and switch the servos off, press again to stand up.
   A press during the move turns it around. If the hexapod is walking, it stops first.
   While it does not stand (lying, lying down, getting up), the web remote greys out the stick, the slider, the poses,
-  `Lower` / `Higher` and `Attack`; the firmware ignores them.
+  `Lower` / `Higher`, `Look` and `Attack`; the firmware ignores them.
 * **Lower / Higher**: moves the body slowly while held, 10 mm down to 25 mm up from the standby
   height, also while walking. The feet stay where they are. Away from the standby height the steps get shorter and
   walking slower (about 55 mm/s at the bottom, 60 mm/s at the top). Poses and lying down go back to the standby
   height first; after a pose it stays there.
+* **Look**: press once to switch it on, again to switch it off. While it is on, joystick and slider move the body
+  instead of walking, the feet stay on the ground, and the first row shows `Look on` instead of the version.
+  Up / down: front up / down, left / right: turn the body (up to 15°), slider: lean to this side (tilt up to 11°, less
+  near the lowest and highest body height). Release joystick and slider or switch it off: the body goes back to level.
+  A pose, `Attack`, `Lie down / Up` and a lost connection switch it off, too. If the hexapod is walking, it stops
+  first. After `Look` release stick and slider once before walking again.
 * **Attack**: the body moves 40 mm back, both front legs rise and strike forward twice, then the hexapod
   returns to standby (6.4 s, `src/hexapod/gesture.cpp`). Once per press; walking stops first, the body goes to the
   standby height. It is always played to the end, also if the connection is lost. Keep about 25 cm in front free.
 * **Wi-Fi update**: hold for 2 s, see [Update over Wi-Fi](#update-over-wi-fi).
+* **Battery** (only with the optional [battery monitor](#battery-monitor)): voltage, between version and update button.
 * **Connection lost**: the hexapod stops and returns to the standby position (if it lies, it stays there).
   Buttons and stick are reset, so it does not walk on after reconnecting.
+
+#### Battery monitor
+
+Optional: it needs a voltage divider at A0 (and one at A1 for the single cells), see [electronics](../electronics/README.md#battery-monitor-optional). It is
+**off by default**. Without the hardware leave it off, an open input gives random values. Off: nothing is measured or
+shown and the hexapod never lies down because of the battery.
+
+Set it up in the [setting mode](#setting-calibration-mode-ui):
+
+1. **Battery mode** changes between off, total voltage (`7.84 V`) and cells (`Total 7.84 V`).
+2. Adjust the voltage with **-** / **+** until it matches a multimeter at the battery.
+3. Only with cells: **Total / cells** shows the total voltage, cell 1 or cell 2. Adjust cell 1 (minus to the middle of the
+   balance plug), too. Cell 2 is the difference and is only shown.
+4. Press **Save**.
+
+`?` after the value means that it is not possible for this battery. The setting survives restarts and
+updates, `Reset all` does not change it.
+
+For a LiPo with 2 cells, values in `src/hexapod/config.h`:
+
+Voltage | Remote | Hexapod
+------- | ------ | -------
+above 7.0 V | `7.6 V` | normal
+below 7.0 V | `LOW 6.9 V` (red) until it is above 7.1 V again | normal
+below 6.6 V for 10 s | `EMPTY` (red) | lies down and switches the servos off, also without connection
+below 5 V or above 9 V | `Battery ?` | normal: not connected or not adjusted
+
+With cells the remote shows both (`3.9/3.9 V`), and the weaker one counts: `LOW 3.4 V` below 3.5 V until it is above 3.55 V
+again, `EMPTY` and lying down when it is below 3.3 V for 10 s. `Cells ?`: the cell voltage at A1 is not possible (e.g. broken
+wire), then the total voltage is watched as in the table.
+
+* The value is smoothed over about 1 s, short drops when many servos start do not count.
+* After lying down it can stand up again, e.g. to get out of the way. It lies down again if the voltage is still too low.
+* Without the cells a single weak cell can be too low before the total voltage is: check the cells when charging.
+* The servos are off when it lies, but the electronics still use the battery. **Unplug the battery** after use.
 
 #### Gait
 
@@ -199,12 +242,14 @@ kGaitSwingTimeMin | 0.4 s | fastest swing of a leg (servo speed)
 kGaitAccel / kGaitTurnAccel | 320 mm/s² / 2 rad/s² | speed ramps
 kHeightMin / kHeightMax | -10 / 25 mm | range of the body height (table `kReach` in `gait.cpp` belongs to it)
 kHeightSpeed | 15 mm/s | speed of the body height adjustment
+kLookTilt / kLookTurn | 11° / 15° | `Look`: largest tilt and turn of the body
+kLookSpeed | 40 °/s | speed of `Look`
 kAttackShift | 40 mm | attack gesture: way of the body to the rear, takes load off the middle legs
 kStandUpDuration | 3000 ms | time for lifting the body when standing up
 kRestPullDuration | 2500 ms | time for moving the feet inward (or outward when lying down) in the air
 kRestStepDuration | 1500 ms | time for the step of each leg pair to the standby position
-kRestReach / kRestZ | 155 mm / -12 mm | stretched pose: foot tip from joint 1, height relative to the joints
-kRestFootReach | 115 mm | where the feet are put down before the body is lifted
+kRestReach / kRestZ | 155.5 mm / -2.4 mm | stretched pose: foot tip from joint 1, height relative to the joints
+kRestFootReach / kRestFootZ | 115 mm / -12 mm | where the feet are put down before the body is lifted
 kCalibrationSpeed | 90 °/s | speed of the servos in the setting mode
 kCalibrationStartSpeed | 30 °/s | setting mode: speed from the start pose to 0° after power on
 
@@ -236,14 +281,17 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
   position: legs that are somewhere else first jump to the start pose at full speed. So lie down with
   **Lie down / Up** before restarting into the setting mode, and support the body.
 * **All legs: start pose / 0°**: moves all legs to the pose in which the normal mode starts after power on
-  (body 0°, thigh +15°, foot +59°, see [Start up](#start-up)). Pressed again, all joints go back to the calibration
+  (body 0°, thigh +20°, foot +59°, see [Start up](#start-up)). Pressed again, all joints go back to the calibration
   pose (0°). Support the body before: at 0° the feet push down, and all 18 servos move at the same time.
   Offsets are not changed.
+* **Battery mode, Total / cells, - / +**: only with the optional [battery monitor](#battery-monitor). The hexapod does not react to
+  the battery in this mode.
 * **Overview of all offsets** at the bottom: body / thigh / foot of each leg, arranged like the legs seen from above,
   front at the top. `*` means that a scale of this leg is not 1.0. It shows the values as used now, also before `Save`.
   A screenshot is a backup of the calibration.
 * **Reset all (hold 2s)**: sets offset and scale of all 18 servos to 0 and writes this to the flash.
   The old values are printed on the serial port (115200 baud) before.
+* **Save** stores the calibration and the battery setting.
 * **Wi-Fi update (hold 2s)**: see [Update over Wi-Fi](#update-over-wi-fi). Press `Save` before, unsaved values are lost.
 * `0°` is 1500 us for all 18 servos. In older versions it was 1550 us for the thigh and 1400 us for body and foot:
   after updating a robot that was assembled with an older version, mount the servo arms again and recalibrate.
@@ -260,6 +308,8 @@ After replacing a servo, reset its offset and scale to 0 first: the stored value
 * Slow stand up after power on from a stretched pose, lie down with servos off by button
 * Body height adjustable from the remote, also while walking
 * Attack gesture with the front legs
+* Look: tilt and turn the body with the joystick
+* Optional battery monitor (total voltage or both cells): voltage in the remote, warning, lies down when the battery is empty
 * Walking slowed down to 100 mm/s, so that the joints do not have to move faster than the servos can
 * 0° is the same pulse (1500 us) for all servos; pulse limits keep away from the point where the servos jump
 * Setting mode: slow moves, 5° steps up to ±90°, display of angle, pulse width and firmware version, reset of all values,

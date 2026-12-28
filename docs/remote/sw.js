@@ -1,5 +1,5 @@
 // Offline cache so the remote also opens without internet (Bluetooth works offline).
-const CACHE = 'hexapod-remote-v5';
+const CACHE = 'hexapod-remote-v8';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

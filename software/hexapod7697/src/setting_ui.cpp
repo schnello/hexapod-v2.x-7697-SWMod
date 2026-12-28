@@ -8,7 +8,7 @@
 
 namespace {
   const int kWidth = 9;
-  const int kHeight = 24;
+  const int kHeight = 26;
 
   // The upper part consists of groups: a title line and a row of buttons
   // below it.
@@ -58,9 +58,18 @@ namespace {
 
   Button buttonStartPose(kIdStartPose, "All legs: start pose / 0°", 0, titleY(6), kWidth, kButtonH, RC_GREEN);
 
+  // battery monitor (optional hardware): adjust the shown voltage, select it
+  // (total or cell), select what is measured (off, total, cells)
+  const int kBatteryY = titleY(6) + kButtonH;
+  Button buttonBatteryDown(kIdBatteryDown, "-", 0, kBatteryY, 1, kButtonH, RC_BLUE);
+  Label textBattery("Battery off", 1, kBatteryY, 3, kButtonH, RC_PINK);
+  Button buttonBatteryUp(kIdBatteryUp, "+", 4, kBatteryY, 1, kButtonH, RC_BLUE);
+  Button buttonBatteryValue(kIdBatteryValue, "Total / cells", 5, kBatteryY, 2, kButtonH, RC_BLUE);
+  Button buttonBatteryMode(kIdBatteryMode, "Battery mode", 7, kBatteryY, 2, kButtonH, RC_ORANGE);
+
   // Overview of all offsets (body / thigh / foot), arranged like the legs seen
   // from above, front at the top. For a screenshot as a backup.
-  const int kOverviewY = titleY(6) + kButtonH;
+  const int kOverviewY = kBatteryY + kButtonH;
   Label titleOverview("Offsets: left | body / thigh / foot | right", 0, kOverviewY, kWidth, 1);
   Label labelFront("front", 3, kOverviewY + 1, 3, 1);
   Label labelMiddle("middle", 3, kOverviewY + 2, 3, 1);
@@ -100,6 +109,7 @@ void setting_ui_setup(ButtonGroup &settings, ButtonGroup &tests) {
   });
   for (auto &label : labelOffsets)
     LRemote.addControl(label);
+  LRemote_addControls({&buttonBatteryDown, &textBattery, &buttonBatteryUp, &buttonBatteryValue, &buttonBatteryMode});
 
   settings.addControls({
     &buttonLegPrevious, &buttonLegNext,
@@ -107,7 +117,8 @@ void setting_ui_setup(ButtonGroup &settings, ButtonGroup &tests) {
     &buttonOffsetDown, &buttonOffsetUp,
     &buttonScaleDown, &buttonScaleUp,
     &buttonSave, &buttonReset,
-    &buttonUpdate
+    &buttonUpdate,
+    &buttonBatteryDown, &buttonBatteryUp, &buttonBatteryValue, &buttonBatteryMode
   });
   tests.addControls({
     &buttonTestMin, &buttonTestZero, &buttonTestMax,
@@ -134,6 +145,11 @@ void setting_ui_show_offsets(int leg, const int offsets[3], bool scaled) {
 
 void setting_ui_show_angle(int angle, int us) {
   titleTest.updateText(String(angle) + "° " + us + "us");
+}
+
+void setting_ui_show_battery(const String &text) {
+  if (text != textBattery.m_text)
+    textBattery.updateText(text);
 }
 
 void setting_ui_show_status(const char *text) {

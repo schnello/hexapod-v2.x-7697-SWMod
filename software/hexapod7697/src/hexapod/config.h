@@ -9,9 +9,9 @@
 
 // shown in the setting mode, change it for every release (max. 15 bytes)
 #if SERVO_TEST_ONLY
-#define FIRMWARE_VERSION "TEST 26-12-28b"
+#define FIRMWARE_VERSION "TEST 26-12-28g"
 #else
-#define FIRMWARE_VERSION "FW 2026-12-28b"
+#define FIRMWARE_VERSION "FW 2026-12-28g"
 #endif
 
 namespace hexapod { 
@@ -52,14 +52,15 @@ namespace hexapod {
         //
         // Reach: horizontal distance joint 1 to foot tip, Z: foot tip above (+)
         // or below (-) the joints. While lying the bottom plate is about 22 mm
-        // below the joints, so at kRestZ the feet are about 10 mm above the ground.
+        // below the joints, so at kRestZ the feet are about 20 mm above the ground.
         const float kStandReach = kLegJoint1ToJoint2 + kLegJoint2ToJoint3*0.8660f + kLegJoint3ToTip*0.2588f;    // standby
         const float kStandZ = -(kLegJoint3ToTip*0.9659f - kLegJoint2ToJoint3*0.5f);
-        const float kRestReach = 155.0;           // mm, stretched: thigh +15, foot +59 degree
-        const float kRestZ = -12.0;               // mm
+        const float kRestReach = 155.5;           // mm, stretched: thigh +20, foot +59 degree
+        const float kRestZ = -2.4;                // mm
         // Feet are put down here. Closer to the body the thigh joint would get
         // to its limit (75 degree at 110 mm), farther out the load is higher.
-        const float kRestFootReach = 115.0;       // mm, thigh +70 degree at kRestZ
+        const float kRestFootReach = 115.0;       // mm, thigh +70 degree at kRestFootZ
+        const float kRestFootZ = -12.0;           // mm, about 10 mm above the ground
         const float kRestStepLift = 20.0;         // mm, foot lift when stepping to standby
         const int kRestLegDelay = 80;             // ms, legs start one after the other (peak current)
         const int kRestSettle = 500;              // ms, servos reach the stretched pose
@@ -74,9 +75,29 @@ namespace hexapod {
         const float kHeightMax = 25.0;            // mm, foot limit when a leg is stretched out
         const float kHeightSpeed = 15.0;          // mm/s
 
+        // Look: the body tilts and turns while the feet stay on the ground.
+        // Computed with the leg kinematics: all directions together keep at
+        // least 3 degree to every joint limit. Away from the standby height less
+        // tilt is possible, see HexapodClass::updateLook().
+        const float kLookTilt = 11.0;             // degree, forward/backward and sideways together
+        const float kLookTurn = 15.0;             // degree, left/right
+        const float kLookSpeed = 40.0;            // degree/s
+
         // Attack gesture, see gesture.h: way of the body to the rear. More takes
         // load off the middle legs, the limit is the reach of the feet.
         const float kAttackShift = 40.0;          // mm
+
+        // Battery monitor (optional hardware, off by default), see battery.h.
+        // Voltages in mV, for a LiPo with 2 cells. If the cells are measured, too,
+        // the weaker cell counts: the limits are then twice its voltage.
+        const int kBatteryRatio = 4300;           // 1/1000, voltage divider 33k / 10k, start value for the adjustment
+        const int kBatteryCellRatio = 2000;       // the same for the middle of the battery, 10k / 10k
+        const int kBatteryLow = 7000;             // warning
+        const int kBatteryEmpty = 6600;           // lie down, if it stays below for kBatteryEmptyTime
+        const int kBatteryOk = 7100;              // the warning ends above this value
+        const int kBatteryEmptyTime = 10000;      // ms
+        const int kBatteryValidMin = 5000;        // outside of this range: not connected, only shown
+        const int kBatteryValidMax = 9000;
 
         // Real-time gait (stick control), see gait.cpp
         //

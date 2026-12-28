@@ -1,6 +1,7 @@
 #include "src/setting_mode.h"
 #include "src/normal_mode.h"
 #include "src/wifi_update.h"
+#include "src/battery.h"
 
 #include "src/hexapod/config.h"
 #include "src/hexapod/debug.h"
@@ -43,7 +44,7 @@ void setup() {
   pinMode(2, INPUT);
   pinMode(3, INPUT);
 
-  // used by the update and the calibration
+  // used by the update, the calibration and the battery monitor
   hexapod::hal::storageBegin();
 
   // does not return if a firmware update was requested
@@ -54,6 +55,8 @@ void setup() {
 #else
   settingMode = waitForUsrButton();
 #endif
+
+  battery.begin();
 
   hexapod::initLogOutput(logOutput, millis);
   hexapod::Hexapod.init(settingMode);
