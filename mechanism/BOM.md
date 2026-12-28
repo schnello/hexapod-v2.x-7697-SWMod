@@ -1,23 +1,25 @@
-# Bill of Materials
+# Parts list
 
 ## Servo - MG92B
 
-Servo is the key component. I use TowerPro [MG92B](http://www.towerpro.com.tw/product/mg92b/). It has metal gear (important!).
-An hexapod requires 18 of them.
+18 x TowerPro [MG92B](https://www.towerpro.com.tw/product/mg92b/) with metal gears.
 
->    The dimension of 3d printed part is highly depended on servo's dimension.<br>
->    Modification is required if you want to use other alternative servo. 
+* The printed parts are made for the size of this servo. Other servos need changed parts.
+* Do not buy the continuous rotation (360°) version, it cannot be used.
+* Genuine ones are sold for example by [servohorns959](https://www.ebay.com/usr/servohorns959) on eBay, who is listed on
+  the [TowerPro website](http://www.towerpro.com.tw/about-us-2/).
+* Test all servos before you build them in: [servo guide](../software/CALIBRATION.md).
 
->    TowerPro MG92B can be found on Ebay seller [servohorns959](https://www.ebay.com/usr/servohorns959), which is listed on TowerPro official website ([Link](http://www.towerpro.com.tw/about-us-2/)). <br>I also got my servos from him.
+## 3D-printed parts
 
+Two parts have a stronger version (v2) with the same outer dimensions. Print these instead of the originals:
 
-> There is also a continuous rotation (360°) version of the MG92B, which cannot be used.
-> Test all servos before you build them in: [test, mount and calibrate](../software/CALIBRATION.md).
+| | Print | Instead of |
+|---|---|---|
+| <img src="files/body_bottom_v2.png" width="300" alt="Body bottom v2"> | 1x [`body_bottom_v2.stl`](body_bottom_v2.stl) | `body_bottom.stl` |
+| <img src="files/thigh_bottom_v2.png" width="220" alt="Thigh bottom v2"> | 6x [`thigh_bottom_v2.stl`](thigh_bottom_v2.stl) | `thigh_bottom.stl` |
 
-## 3D-Printed Parts
-
-`body_bottom` and `thigh_bottom` have a reinforced version, see [Frame v2](../README.md#frame-v2).
-The tables below still show the old versions.
+The pictures below show the original parts.
 
 ### Body x 1
 
@@ -45,7 +47,9 @@ foot_bottom | ![foot_bottom](files/foot_bottom.jpg) | 1 (x6) |
 foot_ground | ![foot_ground](files/foot_ground.jpg) | 1 (x6) |
 foot_tip | ![foot_tip](files/foot_tip.jpg) | 1 (x6) |
 
-## Others
+## Screws, nuts and pins
+
+Some screws at the middle legs have to be shortened, see [Body](README.md#body).
 
 Name | Spec | Thumbnail | Required | Note
 ---- | ---- | --------- | -------- | ----

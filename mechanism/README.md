@@ -4,24 +4,13 @@
 
 ![Body](files/mech_body.png)
 
-## Bill of Materials
+* [Parts list](BOM.md): servos, printed parts, screws
+* [Leg assembly](LEG.md): step by step, 6 legs are required
 
-[BOM](BOM.md)
+## Body
 
-## Leg Assemble
+There is no step by step guide for the body yet. The picture above shows how the parts fit together.
 
-![LegAssemble](files/mech_leg_exploded.jpg)
-
-Please check [Leg Assemble](LEG.md) for more detail instructions
-
-Leg assembly instruction video https://youtu.be/oaAE5fC09KQ is also available.
-<a href='https://youtu.be/oaAE5fC09KQ'><img src='http://img.youtube.com/vi/oaAE5fC09KQ/mqdefault.jpg'/></a>
-
-> Note. Total 6 Legs are required.
-
-Mount the servo arms only when the servos are driven to 0°, see
-[test, mount and calibrate](../software/CALIBRATION.md). Finish one leg first and check it, then build the other five.
-
-## Body Assemble
-
-TBD
+> [!IMPORTANT]
+> **Shorten the vertical screws at the two middle legs by about 2 mm** (left and right leg mount of the body bottom). At full length they touch
+> the voltage converters (mini360). Check that there is a gap before you connect the battery.

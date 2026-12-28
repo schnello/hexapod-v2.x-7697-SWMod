@@ -13,7 +13,7 @@ This is a private hobby project, not a product. It is published so that others c
   from using this project or from being unable to use it. This includes injuries, fire, damaged servos, batteries,
   boards or other property, and lost data. Liability that cannot be excluded by law, for example for intent, remains.
 * **Not tested or certified.** The robot has no safety approval and no conformity assessment. Parts of the firmware
-  have only been tested in a simulation on a PC. The current state is in the [README](README.md).
+  have only been tested in a simulation on a PC.
 * **No support obligation.** There is no right to updates, bug fixes or answers.
 
 ## Safety
@@ -53,7 +53,7 @@ bauen können.
   beschädigte Servos, Akkus, Platinen oder andere Sachen und Datenverlust. Eine Haftung, die gesetzlich nicht
   ausgeschlossen werden kann, etwa für Vorsatz, bleibt bestehen.
 * **Nicht geprüft oder zertifiziert.** Der Roboter hat keine Sicherheitsprüfung und keine Konformitätsbewertung. Teile
-  der Firmware sind nur in einer Simulation am PC getestet. Der aktuelle Stand steht im [README](README.md).
+  der Firmware sind nur in einer Simulation am PC getestet.
 * **Kein Anspruch auf Unterstützung.** Es besteht kein Anspruch auf Updates, Fehlerbehebung oder Antworten.
 
 ## Sicherheit

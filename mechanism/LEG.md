@@ -1,11 +1,15 @@
-# Leg Assemble Instruction
+# Leg assembly
 
-Leg assembly instruction video https://youtu.be/oaAE5fC09KQ is also available.
-<a href='https://youtu.be/oaAE5fC09KQ'><img src='http://img.youtube.com/vi/oaAE5fC09KQ/mqdefault.jpg'/></a>
+There is also a [video](https://youtu.be/oaAE5fC09KQ):
+
+<a href='https://youtu.be/oaAE5fC09KQ'><img src='https://img.youtube.com/vi/oaAE5fC09KQ/mqdefault.jpg'/></a>
 
 ## Preparation
 
-For one leg, you will need 3 MG92B servo and below printed parts
+![Exploded view](files/mech_leg_exploded.jpg)
+
+For one leg you need 3 [tested](../software/CALIBRATION.md#1-test-the-loose-servos) MG92B servos, screws and these printed parts
+(`thigh_bottom` better as [v2](BOM.md#3d-printed-parts)):
 
 Filename | Thumbnail | Required |
 -------- | --------- | -------- |
@@ -46,15 +50,9 @@ Then attach `joint_top` and `joint_bottom` altogether
 
 Grab `foot_top`, `foot_bottom` and `foot_ground` (and `foot_tip`) and assemble them.
 
-## Finish!
+## Finish
 
 ![LegAssemble5](files/mech_leg_5.jpg)
 
-Before you build the other five, mount the servo arms at 0° and calibrate this leg:
-[test, mount and calibrate](../software/CALIBRATION.md).
-
-Great, you got 1 leg done, 5 more to go :)
-
-
-
-
+Mount the servo arms only when the servos are driven to 0°, then calibrate this leg:
+[servo guide](../software/CALIBRATION.md#2-mount-the-servo-arms). Check it before you build the other five.
