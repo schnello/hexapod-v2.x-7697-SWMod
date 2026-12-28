@@ -79,6 +79,8 @@ Dimensions, speeds and gait limits are set in
 > stock is left, for example on eBay. The last board package is from 2018. Make sure you can get a board before you
 > buy the other parts. The firmware does not run on other boards without porting. The board package can still be
 > installed, see [Build and upload](software/README.md#build-and-upload).
+>
+> **A version for the ESP32 is in the works.** There is no release date yet, the current firmware needs the LinkIt 7697.
 
 ## Getting started
 
