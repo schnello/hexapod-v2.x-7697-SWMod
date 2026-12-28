@@ -4,6 +4,8 @@ A six-legged walking robot with 18 servos, controlled from the phone's browser. 
 LinkIt 7697 with a firmware that computes an insect-like gait in real time, and has a reinforced,
 3D-printed frame.
 
+**[Watch the demo video](https://schnello.github.io/hexapod-v2.x-7697-SWMod/video/hexapod-demo.mp4)** (48 s, 9 MB): stand up, attack, turn, walk sideways, tilt, body height, lie down.
+
 Based on [hexapod-v2-7697 by SmallpTsai](https://github.com/SmallpTsai/hexapod-v2-7697).
 
 > [!CAUTION]
