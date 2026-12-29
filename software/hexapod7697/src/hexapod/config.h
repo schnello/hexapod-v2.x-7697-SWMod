@@ -9,9 +9,9 @@
 
 // shown in the setting mode, change it for every release (max. 15 bytes)
 #if SERVO_TEST_ONLY
-#define FIRMWARE_VERSION "TEST 26-12-28g"
+#define FIRMWARE_VERSION "TEST 26-12-29a"
 #else
-#define FIRMWARE_VERSION "FW 2026-12-28g"
+#define FIRMWARE_VERSION "FW 2026-12-29a"
 #endif
 
 namespace hexapod { 

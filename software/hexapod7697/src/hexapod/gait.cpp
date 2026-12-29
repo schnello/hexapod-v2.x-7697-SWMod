@@ -31,7 +31,7 @@ namespace hexapod {
         };
 
         const GaitParams kParams[Gait::TYPE_COUNT] = {
-            { 5.0f / 6, 1.0f / 6, 0.5f,     3.0f },  // WAVE
+            { 5.0f / 6, 1.0f / 6, 0.5f,     2.0f },  // WAVE, short steps: less load on the middle legs sideways
             { 2.0f / 3, 1.0f / 3, 1.0f / 3, 1.5f },  // TETRAPOD
             { 0.5f,     0.5f,     0.5f,     1.0f },  // TRIPOD
         };
